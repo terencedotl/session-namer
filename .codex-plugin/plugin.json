@@ -1,0 +1,22 @@
+{
+  "name": "session-namer",
+  "version": "0.5.0",
+  "description": "Automatic task naming with flexible templates and configurable conversation checkpoints.",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "Session Namer",
+    "shortDescription": "Custom templates and recurring session names",
+    "longDescription": "Automatically names the current Codex task at configurable user-prompt checkpoints with semantic icons, flexible title templates and Unicode-aware length limits.",
+    "developerName": "terencel",
+    "category": "Productivity",
+    "capabilities": [
+      "Write"
+    ],
+    "websiteURL": "https://github.com/yoonshilee/session-namer",
+    "defaultPrompt": [
+      "Configure Session Namer for this project.",
+      "Rename this Codex task using Session Namer."
+    ]
+  }
+}

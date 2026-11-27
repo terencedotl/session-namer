@@ -1,0 +1,7 @@
+{
+  "description": "Generate and apply Claude Code session names at configured user-prompt checkpoints.",
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{"type":"command","command":"node","args":["${CLAUDE_PLUGIN_ROOT}/src/claude.ts"],"timeout":10}]}],
+    "Stop": [{"hooks": [{"type":"command","command":"node","args":["${CLAUDE_PLUGIN_ROOT}/src/claude.ts"],"timeout":10}]}]
+  }
+}

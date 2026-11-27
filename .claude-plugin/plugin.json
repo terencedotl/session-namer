@@ -1,0 +1,10 @@
+{
+  "name": "session-namer",
+  "version": "0.5.0",
+  "description": "Automatic Claude Code session naming with flexible templates and configurable conversation checkpoints.",
+  "author": { "name": "terencel" },
+  "homepage": "https://github.com/yoonshilee/session-namer",
+  "repository": "https://github.com/yoonshilee/session-namer",
+  "license": "MIT",
+  "hooks": "./hooks/claude-hooks.json"
+}

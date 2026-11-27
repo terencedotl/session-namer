@@ -1,0 +1,14 @@
+{
+  "name": "session-namer",
+  "owner": {
+    "name": "terencel"
+  },
+  "plugins": [
+    {
+      "name": "session-namer",
+      "source": "./",
+      "description": "Automatic session naming with flexible templates and configurable checkpoints."
+    }
+  ],
+  "description": "Session Namer marketplace for Claude Code."
+}
