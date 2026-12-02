@@ -1,6 +1,6 @@
 {
   "name": "@terencel/session-namer",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Automatic Pi, Codex and Claude Code session naming with flexible templates and conversation checkpoints.",
   "license": "MIT",
   "repository": {
