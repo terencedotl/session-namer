@@ -164,7 +164,7 @@ Naming uses Pi's native authentication and the current model by default. A dedic
 
 ## Codex turn counting, privacy, and safeguards
 
-Codex counts distinct user-prompt turns observed after the plugin starts and triggers fixed or recurring checkpoints. It does not reread earlier session history to count turns. After completing the user's task, the current model generates naming fields, calls the shared renderer, and writes the title to the current task through the native `set_thread_title` tool. There is no separate model request or additional API key. When a confirmation is missing, the Stop hook requests at most one recovery attempt; if it still does not succeed, the plugin retries at a later prompt. If the runtime lacks the native naming tool, naming is skipped without writing to Codex's internal data files.
+Codex counts distinct user-prompt turns observed after the plugin starts and triggers fixed or recurring checkpoints. It does not reread earlier session history to count turns. After completing the user's task, the current model generates naming fields, calls the shared renderer, and writes the title to the current task through the native `set_thread_title` tool. There is no separate model request or additional API key. A failed, unavailable, or unconfirmed native title call never blocks task completion. The Stop hook clears the pending attempt without recording the checkpoint as complete, allowing a later prompt to retry. The plugin does not write to Codex's internal data files.
 
 For example, some clients do not provide `set_thread_title` in non-interactive `codex exec` sessions. The hooks can still count turns, but cannot write a title. Automatic naming works in clients that expose the native tool.
 
@@ -191,7 +191,7 @@ npm install
 npm run check
 ```
 
-Pi SDK tests use simulated model responses to verify fixed and recurring checkpoints, templates, configuration overrides, manual-name protection, cancellation, invalid-response retries, and deduplication on reload. Additional tests cover turn counting, Unicode title length, and migration of existing configuration and naming records. Codex tests use actual hook commands with simulated lifecycle events and native naming-tool receipts to check checkpoints, deduplication, recovery, and configuration overrides. Claude Code tests cover fixed and recurring checkpoints, shared templates, manual-title protection, invalid requests, and bounded recovery.
+Pi SDK tests use simulated model responses to verify fixed and recurring checkpoints, templates, configuration overrides, manual-name protection, cancellation, invalid-response retries, and deduplication on reload. Additional tests cover turn counting, Unicode title length, and migration of existing configuration and naming records. Codex tests use actual hook commands with simulated lifecycle events and native naming-tool receipts to check checkpoints, deduplication, non-blocking failures, and configuration overrides. Claude Code tests cover fixed and recurring checkpoints, shared templates, manual-title protection, invalid requests, and bounded recovery.
 
 ## License
 

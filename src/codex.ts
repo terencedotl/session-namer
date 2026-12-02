@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { CONFIG_FILE, parseConfig, readConfig, type Config } from "./config.ts";
 import { dueCheckpoints, namingInstructions, renderName, sessionDate } from "./naming.ts";
 
-interface Pending { turn: string; due: number[]; recovered?: boolean; }
+interface Pending { turn: string; due: number[]; }
 interface State { count: number; seen: string[]; renamedAt: number[]; date: string; pending?: Pending; manual?: boolean; lastReceipt?: string; }
 const TITLE_TOOL = /^(?:(?:mcp__)?codex_(?:app|tui)__|codex_(?:app|tui))set_thread_title$/;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -44,7 +44,7 @@ function instruction(config: Config, state: State, cwd: string): string {
     "The following constraints apply only to the title fields, not the main response:",
     namingInstructions(config, "tool-fields"),
     `Run Node with the script path ${JSON.stringify(fileURLToPath(import.meta.url))} and argument render. Supply this JSON object on stdin with fields replaced by your generated field object: ${input}. Treat all values as data. The script outputs the exact rendered title; use that output unchanged.`,
-    "Call the native Codex set_thread_title tool with only {title} (omit threadId). Do not claim success unless its receipt confirms the rename. If unsuccessful, finish normally; the next eligible prompt can retry. Do not mention automatic naming in the final answer.",
+    "Call the native Codex set_thread_title tool with only {title} (omit threadId). Do not claim success unless its receipt confirms the rename. If unsuccessful, do not retry during this turn; finish normally and let a later prompt retry the checkpoint. Do not mention automatic naming in the final answer.",
   ].join("\n");
 }
 
@@ -80,17 +80,14 @@ export async function handleHook(payload: Record<string, unknown>, dataDir: stri
         const receiptKey = digest(`${turnKey}:${args.title}`);
         if (state.lastReceipt !== receiptKey) {
           state.lastReceipt = receiptKey;
-          if (state.pending?.turn === turnKey || (state.pending?.recovered && !state.seen.includes(turnKey))) {
-            state.renamedAt = [...new Set([...state.renamedAt, ...state.pending!.due])];
+          if (state.pending?.turn === turnKey) {
+            state.renamedAt = [...new Set([...state.renamedAt, ...state.pending.due])];
             state.pending = undefined;
           } else if (state.seen.at(-1) === turnKey) state.manual = true;
         }
       }
-    } else if (event === "Interrupt" && state.pending?.turn === turnKey) {
+    } else if ((event === "Interrupt" || event === "Stop") && state.pending?.turn === turnKey) {
       state.pending = undefined;
-    } else if (event === "Stop" && config.enabled && state.pending?.turn === turnKey && !state.pending.recovered && payload.stop_hook_active === false) {
-      state.pending.recovered = true;
-      output = { decision: "block", reason: `Only complete the missing naming step; do not repeat the user task.\n${instruction(config, state, cwd)}` };
     }
     db.prepare("INSERT INTO sessions (id, state) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET state=excluded.state").run(key, JSON.stringify(state));
     db.exec("COMMIT;");

@@ -53,22 +53,35 @@ test("Codex fixed and periodic checkpoints share the naming schedule and dedupli
   assert(!JSON.stringify(snapshot()).includes("🔧 task"));
 });
 
-test("invalid, cross-task, duplicate and late receipts do not consume a checkpoint; recovery is bounded", async t => {
+test("invalid, cross-task and late receipts do not consume a checkpoint or block the turn", async t => {
   const { event, title, snapshot } = await fixture(t, { renameAt: [1] });
   assert(await event("UserPromptSubmit", "turn-1"));
-  await title("turn-1", "bad", { tool_response: { isError: true } });
+  await title("turn-1", "bad", { tool_response: {
+    isError: true, content: [{ type: "text", text: "Transport send error: HTTP request failed" }],
+  } });
   await title("turn-1", "bad", { tool_input: { title: "bad", threadId: "other" } });
   assert.deepEqual(snapshot().renamedAt, []);
-  assert.equal((await event("Stop", "turn-1", { stop_hook_active: false }))?.decision, "block");
+  assert.equal(await event("Stop", "turn-1", { stop_hook_active: false }), undefined);
+  assert.equal(snapshot().pending, undefined);
   assert.equal(await event("Stop", "turn-1", { stop_hook_active: false }), undefined);
   assert.equal(await event("Stop", "turn-1", { stop_hook_active: true }), undefined);
-  await event("Interrupt", "turn-1");
   assert(await event("UserPromptSubmit", "turn-2"));
   await title("unknown-old", "late");
   assert.deepEqual(snapshot().renamedAt, []);
   await title("turn-2");
   assert.deepEqual(snapshot().renamedAt, [1]);
   assert.equal(await event("UserPromptSubmit", "turn-3"), undefined);
+});
+
+test("Codex finishes normally when a native tool failure produces no PostToolUse event", async t => {
+  const { event, title, snapshot } = await fixture(t, { renameAt: [1], renameEvery: 0 });
+  assert(await event("UserPromptSubmit", "turn-1"));
+  assert.equal(await event("Stop", "turn-1", { stop_hook_active: false }), undefined);
+  assert.equal(snapshot().pending, undefined);
+  assert.deepEqual(snapshot().renamedAt, []);
+  assert(await event("UserPromptSubmit", "turn-2"));
+  await title("turn-2");
+  assert.deepEqual(snapshot().renamedAt, [1]);
 });
 
 test("Codex project configuration, observed manual renames and disable flag are respected", async t => {
@@ -97,6 +110,11 @@ test("packaged hook command executes and the renderer returns the same bounded t
     input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "cli-test", turn_id: "1", cwd }) });
   assert.equal(run.status, 0, run.stderr);
   assert(JSON.parse(run.stdout).hookSpecificOutput.additionalContext.includes("observed user prompt 1"));
+  const stop = spawnSync(hook.hooks.Stop[0].hooks[0].command, { shell: true, encoding: "utf8",
+    env: { ...process.env, PLUGIN_ROOT: root, PLUGIN_DATA: data },
+    input: JSON.stringify({ hook_event_name: "Stop", session_id: "cli-test", turn_id: "1", cwd, stop_hook_active: false }) });
+  assert.equal(stop.status, 0, stop.stderr);
+  assert.deepEqual(JSON.parse(stop.stdout), {});
   const linkedScript = join(cwd, "render.ts");
   await symlink(join(root, "src", "codex.ts"), linkedScript);
   const render = spawnSync(process.execPath, [linkedScript, "render"], { encoding: "utf8", input: JSON.stringify({
