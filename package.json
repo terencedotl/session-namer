@@ -1,7 +1,7 @@
 {
   "name": "@terencel/session-namer",
   "version": "0.5.1",
-  "description": "Automatic Pi, Codex and Claude Code session naming with flexible templates and conversation checkpoints.",
+  "description": "Session title automation and suggestions for Pi, Codex, Claude Code and Antigravity.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -20,7 +20,8 @@
     "codex",
     "codex-plugin",
     "claude-code",
-    "claude-plugin"
+    "claude-plugin",
+    "antigravity-plugin"
   ],
   "pi": {
     "extensions": [
@@ -37,7 +38,10 @@
     ".codex-plugin",
     "hooks",
     "skills",
-    ".claude-plugin"
+    ".claude-plugin",
+    ".antigravity-plugin",
+    "hooks.json",
+    "mcp_config.json"
   ],
   "publishConfig": {
     "access": "public",

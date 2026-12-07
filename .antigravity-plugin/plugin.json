@@ -1,0 +1,10 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "session-namer",
+  "displayName": "Session Namer",
+  "version": "0.5.1",
+  "description": "Suggest conversation titles at configurable checkpoints using shared title templates.",
+  "author": { "name": "terencel" },
+  "repository": "https://github.com/terencedotl/session-namer",
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "titles": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/src/antigravity.ts", "mcp"]
+    }
+  }
+}

@@ -30,6 +30,14 @@ Each `UserPromptSubmit` is counted as a turn. At a checkpoint, the current conve
 
 Plugin data contains only turn counts, schedules, hashed session/title identifiers, and unresolved checkpoints, not conversation contents. The SDK is used solely for local title metadata and does not make additional model requests. Titles written through the SDK are available in session metadata and the resume list; immediate terminal-title display depends on the Claude Code client.
 
+## Antigravity title suggestions
+
+Antigravity counts the first model invocation of each observed user turn. Additional tool invocations and nested conversations do not advance the schedule. The current model uses the conversation to generate title fields, and a local MCP tool validates them and renders the title. The plugin records a checkpoint when rendering succeeds. If it fails or permission is denied, a later turn can retry.
+
+Apply a suggestion with `/rename <title>` in the interactive CLI or with the conversation title editor in the app. In the CLI, print mode can generate suggestions. Its `/rename` command requires the interactive session.
+
+The plugin stores turn counts, hashed conversation identifiers, and checkpoint state under `~/.gemini/config/session-namer/`. It does not read transcripts or modify Antigravity's conversation storage. It uses the current conversation model without a separate model request.
+
 ## Troubleshooting
 
 - **Codex naming tool unavailable:** Check that the client exposes the native title tool and that all four Session Namer hooks are enabled and trusted in `/hooks`.

@@ -74,12 +74,14 @@ export function conversationText(entries: SessionEntry[]): string {
   return [...start, ...recent].join("\n\n");
 }
 
-export function namingInstructions(config: Config, target: "model-output" | "tool-fields" = "model-output"): string {
+export function namingInstructions(config: Config, target: "model-output" | "tool-fields" | "title-suggestion" = "model-output"): string {
   const fields = templateFields(config.template);
   const examples = { icon: "🔧", task: "pi 插件", summary: "自动命名会话", type: "开发", progress: "待测试" };
   const example = Object.fromEntries(MODEL_FIELDS.filter(field => fields.includes(field)).map(field => [field, examples[field]]));
   return [
-    target === "model-output" ? `仅返回 JSON 对象：${JSON.stringify(example)}。不要代码围栏。` : `命名工具的 fields 参数使用 JSON 对象，例如：${JSON.stringify(example)}。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`,
+    target === "model-output" ? `仅返回 JSON 对象：${JSON.stringify(example)}。不要代码围栏。` :
+      target === "title-suggestion" ? `Pass naming fields to the renderer as a JSON object, for example ${JSON.stringify(example)}. For the suggestion, show the rendered title without the fields or JSON.` :
+      `命名工具的 fields 参数使用 JSON 对象，例如：${JSON.stringify(example)}。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`,
     `icon 必须从 ${ICONS.join(" ")} 选择。分析 🔎，实现或修复 🔧，测试 🧪，交付 📦，审查 👀，文档 📝，环境或工具 ⚙️。`,
     `task 表示核心任务或项目（模板中的 topic 与 task 相同），summary 表示具体动作与对象，type 表示简短工作类别（如开发、修复、研究、测试），progress 表示当前可确认的进展（如进行中、待测试、已完成），不得猜测进度；${config.language === "auto" ? "使用会话主要语言" : `使用语言 ${config.language}`}，保留项目名与技术标识原文。project、date 由程序填充，无需生成。`,
     `最终模板 ${JSON.stringify(config.template)}，整行最多 ${config.maxLength} 个可见字符，包含图标、空格与分隔符。尽量主动缩短字段。`,

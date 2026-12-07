@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-Automatic session naming for Pi, Codex, and Claude Code, using each platform's native session name.
+Automatic session naming for Pi, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
 Example: `🔧 Dev | Auto-name`
 
@@ -51,9 +51,21 @@ claude plugin install session-namer@session-namer
 
 Alternatively, run `/plugin install session-namer --marketplace terencedotl/session-namer` inside Claude Code. The first rename installs a pinned version of the official Claude Agent SDK in the plugin data directory to manage session-title metadata. Approve the naming command according to the client's permissions.
 
+### Antigravity
+
+Install from a checkout of Session Namer. Tested with Antigravity CLI 1.5.25.
+
+```sh
+agy plugin validate --strict .
+agy plugin install "$PWD"
+agy plugin list
+```
+
+Start a new conversation. At a configured checkpoint, Session Namer asks the agent to include a title suggestion after its response. Approve the local title tool if prompted. Apply the title with `/rename <title>` in the interactive CLI or edit the conversation title in the Antigravity app.
+
 ## Quick configuration
 
-By default, the plugin names the session at turns 2, 4, and 10, using the template `{icon} {task} | {summary}` with a maximum of 24 visible characters.
+By default, title generation runs at turns 2, 4, and 10, using the template `{icon} {task} | {summary}` with a maximum of 24 visible characters.
 
 For example, to rename every three counted turns instead, set:
 
@@ -71,8 +83,9 @@ For example, to rename every three counted turns instead, set:
 | Pi | `~/.pi/agent/terencel-session-namer.json` (or the directory specified by `PI_CODING_AGENT_DIR`) | `.pi/terencel-session-namer.json` (trusted projects only) |
 | Codex | `PLUGIN_DATA/config.json` (typically `~/.codex/plugins/data/session-namer-session-namer/config.json`) | `.codex/terencel-session-namer.json` |
 | Claude Code | `CLAUDE_PLUGIN_DATA/config.json` (typically `~/.claude/plugins/data/session-namer-session-namer/config.json`) | `.claude/terencel-session-namer.json` |
+| Antigravity | `~/.gemini/config/session-namer/config.json` | `.agents/terencel-session-namer.json` |
 
-In Pi, use `/session-namer config` or `/session-namer config project` to edit settings, `/session-namer` to view status, and `/session-namer now` to rename manually (may overwrite a manual title). In Codex and Claude Code, edit the JSON files or ask the Session Namer skill to configure the plugin.
+In Pi, use `/session-namer config` or `/session-namer config project` to edit settings, `/session-namer` to view status, and `/session-namer now` to rename manually (may overwrite a manual title). Edit the JSON directly in Antigravity. In Codex and Claude Code, edit the JSON files or ask the Session Namer skill to configure the plugin.
 
 Project settings override matching global fields. To disable automatic naming, set `"enabled": false`.
 
@@ -85,10 +98,12 @@ See the [configuration reference](docs/configuration.md) for the full defaults, 
 | Pi | Completed user/assistant exchanges | Additional naming request; the current model or a configured model |
 | Codex | Distinct user-prompt turns observed by the plugin | Current conversation model; no separate model request |
 | Claude Code | User-prompt events observed by the plugin | Current conversation model; no separate model request |
+| Antigravity | First model invocation for each observed user turn | Current conversation model; no separate model request |
 
 - **Pi:** Naming requests send a limited selection of conversation text to the chosen model. Text is not automatically anonymized; each request incurs additional model usage.
 - **Codex:** Requires the native title tool, which may be unavailable in non-interactive sessions. Unconfirmed title calls do not block task completion. Not all direct title changes made through client interfaces can be detected reliably.
 - **Claude Code:** Uses the local SDK for title metadata. Immediate terminal-title display depends on the client.
+- **Antigravity:** The client requires you to apply suggestions in its title editor.
 
 See [platform behavior, privacy, and safeguards](docs/platform-behavior.md) for details, manual-title protection, retry behavior, and troubleshooting.
 

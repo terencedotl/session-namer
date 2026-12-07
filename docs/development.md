@@ -19,6 +19,24 @@ Run these commands from the repository root:
 - Codex: add the local repository as a marketplace with `codex plugin marketplace add "$PWD"`, then run `codex plugin add session-namer@session-namer`. Trust the lifecycle hooks before testing automatic naming.
 - Claude Code: `claude --plugin-dir .`.
 
+## Antigravity local smoke test
+
+Run from the repository root. The temporary workspace loads the same files that ship in the npm package.
+
+```sh
+test_dir=$(mktemp -d)
+archive=$(npm pack --silent --pack-destination "$test_dir")
+plugin_dir="$test_dir/.agents/plugins/session-namer"
+mkdir -p "$plugin_dir"
+tar -xzf "$test_dir/$archive" --strip-components=1 -C "$plugin_dir"
+printf '%s\n' '{"renameAt":[1],"renameEvery":0}' > "$test_dir/.agents/terencel-session-namer.json"
+agy plugin validate --strict "$plugin_dir"
+cd "$test_dir"
+agy
+```
+
+Ask a short question and request the Session Namer title suggestion. Allow the local title tool if prompted. Confirm that the reply includes a title suggestion. Apply it with `/rename <title>` and verify the title in `/resume`. Send another prompt to confirm that the first checkpoint does not trigger again.
+
 ## Shared renderer
 
 To invoke the shared renderer manually, supply only the model fields required by the template. The caller supplies `project` and `date`:

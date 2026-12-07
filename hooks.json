@@ -1,0 +1,11 @@
+{
+  "session-namer": {
+    "enabled": true,
+    "PreInvocation": [
+      { "type": "command", "command": "node ./src/antigravity.ts", "timeout": 5 }
+    ],
+    "Stop": [
+      { "type": "command", "command": "node ./src/antigravity.ts", "timeout": 5 }
+    ]
+  }
+}
