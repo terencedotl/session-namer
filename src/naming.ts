@@ -1,5 +1,5 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
-import { FIELD_PATTERN, MODEL_FIELDS, graphemes, templateFields, type Config } from "./config.ts";
+import { FIELD_PATTERN, MODEL_FIELDS, SessionNamerError, graphemes, templateFields, type Config } from "./config.ts";
 
 export const STATE_ENTRY = "@terencel/session-namer";
 const LEGACY_STATE_ENTRIES = ["@terencel/pi-session-namer", "pi-session-namer"];
@@ -99,8 +99,10 @@ export function namingPrompt(config: Config, entries: SessionEntry[], previous?:
 }
 
 export function renderName(response: string, config: Config, context?: NamingContext): string {
-  const value: unknown = JSON.parse(response.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("命名结果不是 JSON 对象。");
+  let value: unknown;
+  try { value = JSON.parse(response.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); }
+  catch (cause) { throw new SessionNamerError("The naming model returned invalid JSON.", { cause }); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new SessionNamerError("The naming result must be a JSON object.");
   const fields = value as Record<string, unknown>;
   const clean = (text: string) => text.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069|｜]/gu, " ").replace(/\s+/g, " ").trim();
   const used = templateFields(config.template);
@@ -109,16 +111,16 @@ export function renderName(response: string, config: Config, context?: NamingCon
     const text = field === "date" ? context?.date : field === "project" ? context?.project : fields[field];
     if (typeof text !== "string" || text.length > MESSAGE_LIMIT ||
         (field === "icon" && !ICONS.includes(text)) || (field === "date" && !/^\d{4}$/.test(text))) {
-      throw new Error(`命名字段 ${field} 无效。`);
+      throw new SessionNamerError(`The naming field ${field} is invalid.`);
     }
     parts[field] = graphemes(clean(text));
-    if (!parts[field].length) throw new Error(`命名字段 ${field} 不能为空。`);
+    if (!parts[field].length) throw new SessionNamerError(`The naming field ${field} must not be empty.`);
   }
   const render = () => config.template.replace(FIELD_PATTERN, (_, field) => parts[field === "topic" ? "task" : field].join(""));
   while (graphemes(render()).length > config.maxLength) {
     const candidates = used.filter(field => field !== "icon" && field !== "date" && parts[field].length > 1);
     const field = candidates.sort((a, b) => parts[b].length - parts[a].length)[0];
-    if (!field) throw new Error("模板无法满足长度限制。");
+    if (!field) throw new SessionNamerError("The title template cannot fit within maxLength.");
     parts[field].pop();
   }
   return render().trim();
