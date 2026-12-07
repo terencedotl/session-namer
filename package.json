@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yoonshilee/session-namer.git"
+    "url": "git+https://github.com/terencedotl/session-namer.git"
   },
   "type": "module",
   "engines": {

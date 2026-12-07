@@ -34,7 +34,7 @@ pi install npm:@terencel/session-namer
 要求支持插件、生命周期 Hook 和当前任务原生命名工具的 Codex 本地客户端。通过自定义 GitHub Marketplace 安装：
 
 ```sh
-codex plugin marketplace add yoonshilee/session-namer --ref main
+codex plugin marketplace add terencedotl/session-namer --ref main
 codex plugin add session-namer@session-namer
 ```
 
@@ -45,11 +45,11 @@ codex plugin add session-namer@session-namer
 要求支持插件和生命周期 Hook 的 Claude Code，已使用 Claude Code 2.1.332 验证。
 
 ```sh
-claude plugin marketplace add yoonshilee/session-namer
+claude plugin marketplace add terencedotl/session-namer
 claude plugin install session-namer@session-namer
 ```
 
-也可以在 Claude Code 中运行 `/plugin install session-namer --marketplace yoonshilee/session-namer`。首次命名时会在插件数据目录安装固定版本的官方 Claude Agent SDK，用于管理会话标题元数据。按客户端权限规则批准命名命令。
+也可以在 Claude Code 中运行 `/plugin install session-namer --marketplace terencedotl/session-namer`。首次命名时会在插件数据目录安装固定版本的官方 Claude Agent SDK，用于管理会话标题元数据。按客户端权限规则批准命名命令。
 
 ## 快速配置
 

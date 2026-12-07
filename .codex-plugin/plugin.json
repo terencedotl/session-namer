@@ -13,7 +13,7 @@
     "capabilities": [
       "Write"
     ],
-    "websiteURL": "https://github.com/yoonshilee/session-namer",
+    "websiteURL": "https://github.com/terencedotl/session-namer",
     "defaultPrompt": [
       "Configure Session Namer for this project.",
       "Rename this Codex task using Session Namer."

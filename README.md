@@ -34,7 +34,7 @@ If migrating from the previous package `@terencel/pi-session-namer`, first run `
 Requires a local Codex client that supports plugins, lifecycle hooks, and the native current-task naming tool. Install from the custom GitHub marketplace:
 
 ```sh
-codex plugin marketplace add yoonshilee/session-namer --ref main
+codex plugin marketplace add terencedotl/session-namer --ref main
 codex plugin add session-namer@session-namer
 ```
 
@@ -45,11 +45,11 @@ Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`,
 Requires a Claude Code client that supports plugins and lifecycle hooks; tested with Claude Code 2.1.332.
 
 ```sh
-claude plugin marketplace add yoonshilee/session-namer
+claude plugin marketplace add terencedotl/session-namer
 claude plugin install session-namer@session-namer
 ```
 
-Alternatively, run `/plugin install session-namer --marketplace yoonshilee/session-namer` inside Claude Code. The first rename installs a pinned version of the official Claude Agent SDK in the plugin data directory to manage session-title metadata. Approve the naming command according to the client's permissions.
+Alternatively, run `/plugin install session-namer --marketplace terencedotl/session-namer` inside Claude Code. The first rename installs a pinned version of the official Claude Agent SDK in the plugin data directory to manage session-title metadata. Approve the naming command according to the client's permissions.
 
 ## Quick configuration
 
