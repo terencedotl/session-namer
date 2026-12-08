@@ -1,6 +1,6 @@
 {
   "name": "session-namer",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Automatic task naming with flexible templates and configurable conversation checkpoints.",
   "skills": "./skills/",
   "hooks": "./hooks/codex-hooks.json",

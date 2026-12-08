@@ -1,6 +1,6 @@
 {
   "name": "session-namer",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Automatic Claude Code session naming with flexible templates and configurable conversation checkpoints.",
   "author": { "name": "terencel" },
   "homepage": "https://github.com/terencedotl/session-namer",
