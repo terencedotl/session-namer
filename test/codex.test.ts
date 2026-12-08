@@ -121,6 +121,7 @@ test("packaged hook command executes and the renderer returns the same bounded t
     config: { ...DEFAULTS, maxLength: 15 }, fields: { icon: "⚙️", task: "very long task", summary: "very long summary" }, context: { project: "p", date: "1127" },
   }) });
   assert.equal(render.status, 0, render.stderr);
+  assert.equal(render.stderr, "");
   assert(render.stdout.startsWith("⚙️ "));
   assert(graphemes(render.stdout.trim()).length <= 15);
 });

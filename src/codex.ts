@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { mkdirSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { DatabaseSync } from "node:sqlite";
 import { CONFIG_FILE, parseConfig, readConfig, type Config } from "./config.ts";
 import { dueCheckpoints, namingInstructions, renderName, sessionDate } from "./naming.ts";
 
@@ -54,6 +53,7 @@ export async function handleHook(payload: Record<string, unknown>, dataDir: stri
   if (!["UserPromptSubmit", "PostToolUse", "Stop", "Interrupt"].includes(String(event))) return;
   if (event === "PostToolUse" && (typeof payload.tool_name !== "string" || !TITLE_TOOL.test(payload.tool_name))) return;
   const config = await codexConfig(dataDir, cwd);
+  const { DatabaseSync } = await import("node:sqlite");
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(join(dataDir, "state.sqlite3"));
   const key = digest(session), turnKey = digest(turn);
