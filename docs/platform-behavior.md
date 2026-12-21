@@ -18,11 +18,25 @@ Naming uses Pi's native authentication and the current model by default. A dedic
 
 ## Codex turn counting, privacy, and safeguards
 
-Codex counts distinct user-prompt turns observed after the plugin starts and triggers fixed or recurring checkpoints. It does not reread earlier session history to count turns. After completing the user's task, the current model generates naming fields, calls the shared renderer, and writes the title to the current task through the native `set_thread_title` tool. There is no separate model request or additional API key. A failed, unavailable, or unconfirmed native title call never blocks task completion. The Stop hook clears the pending attempt without recording the checkpoint as complete, allowing a later prompt to retry. The plugin does not write to Codex's internal data files.
+Codex counts distinct user-prompt turns observed after the plugin starts and triggers fixed or recurring checkpoints. It does not reread earlier session history to count turns. After completing the user's task, the current model generates title fields for the shared renderer. Standalone clients write through the native `set_thread_title` tool. Supported Orca and Herdr sessions apply the title through the host CLI using a single attempt authorized for the current thread, host and turn. There is no separate model request or additional API key. An unconfirmed write never blocks task completion. The Stop hook clears pending attempts so an unconfirmed checkpoint can be retried at a later prompt. The plugin does not write to Codex's internal data files.
 
-For example, some clients do not provide `set_thread_title` in non-interactive `codex exec` sessions. The hooks can still count turns, but cannot write a title. Automatic naming works in clients that expose the native tool. Session Namer is distributed through a custom GitHub marketplace.
+Some standalone clients do not provide `set_thread_title`, including certain non-interactive `codex exec` sessions. The hooks can still count turns in those clients. Session Namer is distributed through a custom GitHub marketplace.
 
-The plugin stores only turn counts, hashed identifiers, and checkpoint confirmation state in its own data directory, not raw user prompts, conversation contents, or title text. An external rename observed through the native naming tool stops automatic naming for that session. Not all direct renames made through client interfaces can be detected reliably; set `enabled: false` to lock a name.
+The plugin stores turn counts, hashed session, host and title identifiers, and pending checkpoint metadata in its own data directory. It does not store raw user prompts, conversation contents, or title text. An external rename observed through the native naming tool stops automatic naming for that session. Set `enabled: false` to lock a name when a client does not make a manual rename detectable.
+
+## Orca and Herdr host labels
+
+The plugin detects a supported local host from the identifiers injected into the current agent process. Install or load a build with host support in the Codex or Pi profile used by the host. For Codex, enable and trust the plugin's lifecycle hooks and allow the local naming command if prompted. In Herdr, launch Codex with `codex --no-daemon` so its execution tools inherit the terminal identity. A supported host needs no additional naming configuration.
+
+| Surface | Title written | Requirements |
+| --- | --- | --- |
+| Orca Chat | The current native Chat tab, including its label in Orca's sidebar | Orca CLI with `agent show` and `chat rename`, verified in Orca 1.4.315 |
+| Orca Terminal | The current single-pane tab, or just its pane in a split tab | Orca CLI with terminal metadata, visual layouts, and title commands, verified in Orca 1.4.315 |
+| Herdr | The current single-terminal tab | Running Herdr desktop with `herdr-app` and `hc` on `PATH`, verified in Herdr 0.1.21 with core 0.1.23 |
+
+Codex updates the host label without calling `set_thread_title` or changing its standalone thread name. Pi sets its session name after the host confirms the label. Both reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
+
+An existing custom label or a subsequent manual label takes precedence over automatic naming, including when Pi's `/session-namer now` targets a managed host. The host CLIs expose display labels, so a custom label identical to the host's default cannot be distinguished from that default. Avoid renaming the same label concurrently; the host CLIs do not offer a conditional rename against the previously observed label. A failed host command leaves the checkpoint available for a later turn.
 
 ## Claude Code turn counting and safeguards
 
@@ -40,7 +54,7 @@ The plugin stores turn counts, hashed conversation identifiers, and checkpoint s
 
 ## Troubleshooting
 
-- **Codex naming tool unavailable:** Check that the client exposes the native title tool and that all four Session Namer hooks are enabled and trusted in `/hooks`.
+- **Codex naming unavailable:** Check that all four Session Namer hooks are enabled and trusted in `/hooks`. Standalone clients need the native title tool. Orca and Herdr need the local CLI and a verified current host identity.
 - **Codex MCP transport error:** If `set_thread_title` reports an HTTP transport failure, the native connection may be unavailable. Session Namer does not repair that connection; the task can finish normally and a later prompt can retry the checkpoint.
 - **A manual title is being overwritten:** Disable automatic naming with `enabled: false` in the [configuration](configuration.md). Multiple naming plugins must not be enabled for the same session.
 - **Claude Code title not visible in the terminal:** Check the session metadata or resume list. Immediate terminal-title updates depend on the client.

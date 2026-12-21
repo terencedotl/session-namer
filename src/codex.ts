@@ -1,12 +1,14 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, realpathSync } from "node:fs";
-import { basename, join } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { basename, isAbsolute, join } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CONFIG_FILE, parseConfig, readConfig, type Config } from "./config.ts";
+import { hostBinding, hostBindingKey, PROTECTED_TITLE, renameHost, type OwnedTitle } from "./host.ts";
 import { dueCheckpoints, namingInstructions, renderName, sessionDate } from "./naming.ts";
 
-interface Pending { turn: string; due: number[]; }
-interface State { count: number; seen: string[]; renamedAt: number[]; date: string; pending?: Pending; manual?: boolean; lastReceipt?: string; }
+interface Pending { turn: string; due: number[]; host?: { key: string; token: string; cwd: string; attempted?: boolean }; }
+interface State { count: number; seen: string[]; renamedAt: number[]; date: string; pending?: Pending; manual?: boolean; lastReceipt?: string; hostTitle?: OwnedTitle; }
 const TITLE_TOOL = /^(?:(?:mcp__)?codex_(?:app|tui)__|codex_(?:app|tui))set_thread_title$/;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -35,16 +37,68 @@ async function codexConfig(dataDir: string, cwd: string): Promise<Config> {
   return config;
 }
 
-function instruction(config: Config, state: State, cwd: string): string {
+function instruction(config: Config, state: State, cwd: string, dataDir: string): string {
   const input = JSON.stringify({ config, context: { project: basename(cwd) || ".", date: state.date }, fields: {} });
+  const script = JSON.stringify(fileURLToPath(import.meta.url));
+  const host = state.pending!.host;
   return [
     `Session Namer: observed user prompt ${state.count}; rename checkpoint(s) ${state.pending!.due.join(", ")}.`,
-    "Complete the user's request first. Before the final response, generate naming fields from the current foreground conversation only. Skip for subagents, ephemeral tasks, a user-defined title, or if the native current-task title tool is unavailable. Never inspect other tasks, session files, transcripts, or credentials, and never use a different model or an external service.",
+    "Complete the user's request first. Before the final response, generate naming fields from the current foreground conversation only. Skip for subagents, ephemeral tasks, or a user-defined title. Never inspect other tasks, session files, transcripts, or credentials, and never use a different model or an external service.",
     "The following constraints apply only to the title fields, not the main response:",
     namingInstructions(config, "tool-fields"),
-    `Run Node with the script path ${JSON.stringify(fileURLToPath(import.meta.url))} and argument render. Supply this JSON object on stdin with fields replaced by your generated field object: ${input}. Treat all values as data. The script outputs the exact rendered title; use that output unchanged.`,
-    "Call the native Codex set_thread_title tool with only {title} (omit threadId). Do not claim success unless its receipt confirms the rename. If unsuccessful, do not retry during this turn; finish normally and let a later prompt retry the checkpoint. Do not mention automatic naming in the final answer.",
+    ...(host ? [
+      `Run Node with the flag --disable-warning=ExperimentalWarning, the script path ${script}, and argument apply. Supply this JSON object on stdin with fields replaced by your generated field object: ${JSON.stringify({ dataDir, token: host.token, fields: {} })}. Treat all values as data. The script handles the current host title and confirms success itself. Do not call any other rename tool for this checkpoint.`,
+    ] : [
+      `Run Node with the script path ${script} and argument render. Supply this JSON object on stdin with fields replaced by your generated field object: ${input}. Treat all values as data. The script outputs the exact rendered title; use that output unchanged.`,
+      "Call the native Codex set_thread_title tool with only {title} (omit threadId). Skip if this tool is unavailable.",
+    ]),
+    "Do not claim success unless the receipt confirms the rename. If unsuccessful, do not retry during this turn; finish normally and let a later prompt retry the checkpoint. Do not mention automatic naming in the final answer.",
   ].join("\n");
+}
+
+function readState(db: DatabaseSync, key: string): State | undefined {
+  const row = db.prepare("SELECT state FROM sessions WHERE id = ?").get(key);
+  return row ? JSON.parse(String(row.state)) as State : undefined;
+}
+
+function completeCheckpoint(state: State): void {
+  state.renamedAt = [...new Set([...state.renamedAt, ...state.pending!.due])];
+  state.pending = undefined;
+}
+
+export async function applyHostTitle(input: Record<string, unknown>): Promise<boolean> {
+  const { dataDir, token } = input;
+  const fields = object(input.fields);
+  const session = process.env.CODEX_THREAD_ID;
+  const binding = hostBinding();
+  if (typeof dataDir !== "string" || !isAbsolute(dataDir) || typeof token !== "string" || !fields || !session || !binding) return false;
+  const path = join(dataDir, "state.sqlite3");
+  if (!existsSync(path)) return false;
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(path);
+  const key = digest(session), bindingKey = hostBindingKey(binding);
+  try {
+    const pending = readState(db, key)?.pending?.host;
+    if (pending?.token !== token || pending.key !== bindingKey || pending.attempted ||
+        realpathSync(pending.cwd) !== process.cwd()) return false;
+    const config = await codexConfig(dataDir, pending.cwd);
+    if (!config.enabled) return false;
+    db.exec("PRAGMA busy_timeout=2000; BEGIN IMMEDIATE");
+    const state = readState(db, key);
+    const active = state?.pending?.host;
+    if (!state || state.manual || active?.token !== token || active.key !== bindingKey || active.attempted) return false;
+    const name = renderName(JSON.stringify(fields), config, { project: basename(active.cwd) || ".", date: state.date });
+    active.attempted = true;
+    const title = renameHost(binding, "codex", name, state.hostTitle);
+    if (title === PROTECTED_TITLE) state.manual = true;
+    else if (title) {
+      state.hostTitle = title;
+      completeCheckpoint(state);
+    }
+    db.prepare("UPDATE sessions SET state = ? WHERE id = ?").run(JSON.stringify(state), key);
+    db.exec("COMMIT");
+    return Boolean(title && title !== PROTECTED_TITLE);
+  } finally { db.close(); }
 }
 
 export async function handleHook(payload: Record<string, unknown>, dataDir: string): Promise<Record<string, unknown> | undefined> {
@@ -53,14 +107,14 @@ export async function handleHook(payload: Record<string, unknown>, dataDir: stri
   if (!["UserPromptSubmit", "PostToolUse", "Stop", "Interrupt"].includes(String(event))) return;
   if (event === "PostToolUse" && (typeof payload.tool_name !== "string" || !TITLE_TOOL.test(payload.tool_name))) return;
   const config = await codexConfig(dataDir, cwd);
+  const binding = event === "UserPromptSubmit" && config.enabled ? hostBinding() : undefined;
   const { DatabaseSync } = await import("node:sqlite");
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(join(dataDir, "state.sqlite3"));
   const key = digest(session), turnKey = digest(turn);
   try {
     db.exec("PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, state TEXT NOT NULL); BEGIN IMMEDIATE;");
-    const row = db.prepare("SELECT state FROM sessions WHERE id = ?").get(key);
-    const state: State = row ? JSON.parse(String(row.state)) : { count: 0, seen: [], renamedAt: [], date: sessionDate(new Date().toISOString()) };
+    const state: State = readState(db, key) ?? { count: 0, seen: [], renamedAt: [], date: sessionDate(new Date().toISOString()) };
     let output: Record<string, unknown> | undefined;
     if (event === "UserPromptSubmit" && !state.seen.includes(turnKey)) {
       state.seen.push(turnKey);
@@ -70,7 +124,8 @@ export async function handleHook(payload: Record<string, unknown>, dataDir: stri
       const due = dueCheckpoints(config, state.count, state);
       if (config.enabled && !state.manual && due.length) {
         state.pending = { turn: turnKey, due };
-        output = { hookSpecificOutput: { hookEventName: event, additionalContext: instruction(config, state, cwd) } };
+        if (binding) state.pending.host = { key: hostBindingKey(binding), token: randomUUID(), cwd };
+        output = { hookSpecificOutput: { hookEventName: event, additionalContext: instruction(config, state, cwd, dataDir) } };
       }
     } else if (event === "PostToolUse") {
       const args = object(payload.tool_input);
@@ -80,10 +135,8 @@ export async function handleHook(payload: Record<string, unknown>, dataDir: stri
         const receiptKey = digest(`${turnKey}:${args.title}`);
         if (state.lastReceipt !== receiptKey) {
           state.lastReceipt = receiptKey;
-          if (state.pending?.turn === turnKey) {
-            state.renamedAt = [...new Set([...state.renamedAt, ...state.pending.due])];
-            state.pending = undefined;
-          } else if (state.seen.at(-1) === turnKey) state.manual = true;
+          if (state.pending?.turn === turnKey && !state.pending.host) completeCheckpoint(state);
+          else if (state.seen.at(-1) === turnKey) state.manual = true;
         }
       }
     } else if ((event === "Interrupt" || event === "Stop") && state.pending?.turn === turnKey) {
@@ -108,6 +161,10 @@ export async function main(): Promise<void> {
       console.log(renderName(JSON.stringify(input.fields), parseConfig(input.config), input.context));
       return;
     }
+    if (process.argv[2] === "apply") {
+      console.log(JSON.stringify({ applied: await applyHostTitle(input) }));
+      return;
+    }
     const dataDir = process.env.PLUGIN_DATA;
     if (!dataDir) return;
     const payload = object(input);
@@ -115,6 +172,7 @@ export async function main(): Promise<void> {
     if (output || payload?.hook_event_name === "Stop") console.log(JSON.stringify(output ?? {}));
   } catch (error) {
     if (process.argv[2] === "render") { console.error("Session Namer: invalid naming fields or configuration."); process.exitCode = 1; }
+    else if (process.argv[2] === "apply") console.log(JSON.stringify({ applied: false }));
     else console.log(JSON.stringify({ systemMessage: "Session Namer could not run. Check its configuration and Node.js version." }));
   }
 }

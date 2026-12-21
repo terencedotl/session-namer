@@ -9,6 +9,9 @@ import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import sessionNamer from "../src/index.ts";
 import { CONFIG_FILE } from "../src/config.ts";
 import { namingState, sessionDate, STATE_ENTRY } from "../src/naming.ts";
+import { fakeHost, HOST_IDS } from "./host-fixture.ts";
+
+for (const key of ["ORCA_STRUCTURED_SESSION", "ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE", "ORCA_PANE_KEY", "HC_TERMINAL_ID"]) delete process.env[key];
 
 async function setup(t: TestContext, config: Record<string, unknown> = {}, nameResponse?: () => string | ReturnType<typeof fauxAssistantMessage> | Promise<string | ReturnType<typeof fauxAssistantMessage>>) {
   const cwd = await mkdtemp(join(tmpdir(), "namer-sdk-")); const agentDir = join(cwd, "agent");
@@ -97,6 +100,23 @@ test("real Pi SDK combines fixed and periodic checkpoints without duplicate requ
     assert.equal(namingCalls(), [1, 4, 7, 8].filter(checkpoint => checkpoint <= round).length);
   }
   assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, [1, 4, 7, 8]);
+});
+
+test("real Pi SDK mirrors checkpoint names to its Orca chat and preserves a manual host rename", { skip: process.platform === "win32" }, async t => {
+  const host = await fakeHost(t, { agent: "pi", chat: "Pi Chat" }, { ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat });
+  const { session, namingCalls } = await setup(t, { renameAt: [1], renameEvery: 2 });
+  await session.prompt("Start the test");
+  assert.equal(host.read().chat, session.sessionManager.getSessionName());
+  assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, [1]);
+  await session.prompt("Reach the periodic checkpoint");
+  assert.equal(namingCalls(), 2);
+  assert.equal(host.read().chat, "🔧 pi 插件 | 命名调整2");
+  host.write({ ...host.read(), chat: "User title" });
+  await session.prompt("Continue testing");
+  await session.prompt("Reach another checkpoint");
+  assert.equal(namingCalls(), 2);
+  assert.equal(host.read().chat, "User title");
+  assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, [1, 2]);
 });
 
 test("an explicit naming model is used without silently falling back to the conversation model", async t => {

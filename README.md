@@ -31,7 +31,7 @@ If migrating from the previous package `@terencel/pi-session-namer`, first run `
 
 ### Codex
 
-Requires a local Codex client that supports plugins, lifecycle hooks, and the native current-task naming tool. Install from the custom GitHub marketplace:
+Requires a local Codex client with plugins and lifecycle hooks. Standalone naming also requires the native current-task naming tool. Install from the custom GitHub marketplace:
 
 ```sh
 codex plugin marketplace add terencedotl/session-namer --ref main
@@ -39,6 +39,15 @@ codex plugin add session-namer@session-namer
 ```
 
 Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`, `PostToolUse`, `Stop`, and `Interrupt`. The plugin takes effect in new conversations. Configure it through the plugin, not through global `AGENTS.md`.
+
+### Orca and Herdr
+
+Load Session Namer in the Codex or Pi profile used by the host. Host labels use the same template and schedule. For first-turn naming followed by every three turns, use `{"renameAt":[1],"renameEvery":3}` in the agent's Session Namer configuration.
+
+- **Orca:** Supports local Chat tabs and local Terminal tabs or split panes with the Orca CLI available. Verified with Orca 1.4.315. Codex Chat can name its tab without `set_thread_title`.
+- **Herdr:** Supports local, single-terminal tabs in the running Herdr desktop with `hc` and `herdr-app` on `PATH`. Verified with Herdr 0.1.21 and core 0.1.23. Launch Codex with `codex --no-daemon` inside Herdr.
+
+See [host requirements and title protection](docs/platform-behavior.md#orca-and-herdr-host-labels).
 
 ### Claude Code
 
@@ -101,7 +110,7 @@ See the [configuration reference](docs/configuration.md) for the full defaults, 
 | Antigravity | First model invocation for each observed user turn | Current conversation model; no separate model request |
 
 - **Pi:** Naming requests send a limited selection of conversation text to the chosen model. Text is not automatically anonymized; each request incurs additional model usage.
-- **Codex:** Requires the native title tool, which may be unavailable in non-interactive sessions. Unconfirmed title calls do not block task completion. Not all direct title changes made through client interfaces can be detected reliably.
+- **Codex:** Uses a supported host label in Orca or Herdr and the native title tool in standalone clients. Unconfirmed writes do not block task completion. Some direct title changes made through client interfaces are indistinguishable from default labels.
 - **Claude Code:** Uses the local SDK for title metadata. Immediate terminal-title display depends on the client.
 - **Antigravity:** The client requires you to apply suggestions in its title editor.
 

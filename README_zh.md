@@ -31,7 +31,7 @@ pi install npm:@terencel/session-namer
 
 ### Codex
 
-要求支持插件、生命周期 Hook 和当前任务原生命名工具的 Codex 本地客户端。通过自定义 GitHub Marketplace 安装：
+要求支持插件和生命周期 Hook 的 Codex 本地客户端。独立运行时还需支持当前任务原生命名工具。通过自定义 GitHub Marketplace 安装：
 
 ```sh
 codex plugin marketplace add terencedotl/session-namer --ref main
@@ -39,6 +39,15 @@ codex plugin add session-namer@session-namer
 ```
 
 刷新或重启 Codex，在 `/hooks` 中审核并信任 `UserPromptSubmit`、`PostToolUse`、`Stop` 和 `Interrupt`。插件在新对话中生效。通过插件配置调整命名规则，无需修改全局 `AGENTS.md`。
+
+### Orca 和 Herdr
+
+在宿主实际使用的 Codex 或 Pi 配置中加载 Session Namer。宿主标签沿用相同的模板及轮次设置。如需首轮命名，之后每三轮再命名，在对应的 Session Namer 配置中设置 `{"renameAt":[1],"renameEvery":3}`。
+
+- **Orca：** 本机 Orca CLI 可用时，支持本地 Chat 标签页和 Terminal 标签页或分屏窗格。已使用 Orca 1.4.315 验证。Codex Chat 无需 `set_thread_title` 即可更新标签。
+- **Herdr：** 支持运行中的 Herdr 桌面版里的本地单终端标签页，要求 `PATH` 中有 `hc` 和 `herdr-app`。已使用 Herdr 0.1.21 和 Core 0.1.23 验证。在 Herdr 内使用 `codex --no-daemon` 启动 Codex。
+
+详见[宿主要求和标题保护规则](docs/platform-behavior.md#orca-and-herdr-host-labels)。
 
 ### Claude Code
 
@@ -101,7 +110,7 @@ Pi 可运行 `/session-namer config` 或 `/session-namer config project` 编辑�
 | Antigravity | 每轮用户对话的首次模型调用 | 当前对话模型，无独立模型请求 |
 
 - **Pi：** 命名请求会将有限的对话文本发送给所选模型。文本未经自动脱敏，每次请求会额外消耗模型额度。
-- **Codex：** 依赖原生命名工具，非交互会话可能不提供该工具。未确认的命名调用不会阻塞任务结束，且无法可靠检测所有客户端界面直接改名的情况。
+- **Codex：** 在 Orca 或 Herdr 中更新受支持的宿主标签，在独立客户端中使用原生命名工具。未确认的写入不会阻塞任务结束。部分在客户端界面直接设置的名称无法与默认标签区分。
 - **Claude Code：** 使用本地 SDK 管理标题元数据；终端标题能否即时更新取决于客户端。
 - **Antigravity：** 需要通过客户端的会话标题编辑功能应用建议。
 

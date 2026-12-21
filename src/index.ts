@@ -1,6 +1,7 @@
 import { basename, join } from "node:path";
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { CONFIG_FILE, loadConfig, saveConfig, SessionNamerError } from "./config.ts";
+import { canRenameHost, hostBinding, PROTECTED_TITLE, renameHost } from "./host.ts";
 import { completedRounds, dueCheckpoints, namingPrompt, namingState, renderName, sessionDate, STATE_ENTRY } from "./naming.ts";
 
 const COMMAND = "session-namer";
@@ -12,6 +13,7 @@ export default function sessionNamer(pi: ExtensionAPI): void {
   let enabledOverride: boolean | undefined;
   let request: AbortController | undefined;
   let generation = 0;
+  let attemptedHostLeaf: string | undefined;
 
   function cancel(): void {
     generation++;
@@ -37,10 +39,18 @@ export default function sessionNamer(pi: ExtensionAPI): void {
       if (!force && (!(enabledOverride ?? config.enabled) || !due.length ||
           (previous && previous !== state.name))) return;
       if (!round) { if (force) ctx.ui.notify("Complete at least one conversation turn before naming the session.", "warning"); return; }
+      const binding = hostBinding();
+      const hostLeaf = binding && `${sessionId}:${leaf}`;
+      if (!force && hostLeaf && attemptedHostLeaf === hostLeaf) return;
+      if (binding && !canRenameHost(binding, "pi", state.hostTitle)) {
+        if (force) ctx.ui.notify("The host title is protected or unavailable.", "warning");
+        return;
+      }
       const separator = config.model.indexOf("/");
       const model = config.model === "inherit" ? ctx.model :
         ctx.modelRegistry.find(config.model.slice(0, separator), config.model.slice(separator + 1));
       if (!model) throw new SessionNamerError(config.model === "inherit" ? "No model is selected." : `The naming model ${config.model} is unavailable.`);
+      if (hostLeaf) attemptedHostLeaf = hostLeaf;
       controller = new AbortController();
       request = controller;
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
@@ -58,8 +68,13 @@ export default function sessionNamer(pi: ExtensionAPI): void {
         project: basename(ctx.cwd) || ctx.cwd,
         date: sessionDate(ctx.sessionManager.getHeader()?.timestamp ?? entries[0].timestamp),
       });
+      const hostTitle = binding && renameHost(binding, "pi", name, state.hostTitle);
+      if (binding && (!hostTitle || hostTitle === PROTECTED_TITLE)) {
+        if (force) ctx.ui.notify("The host did not confirm the title change.", "warning");
+        return;
+      }
       pi.setSessionName(name);
-      pi.appendEntry(STATE_ENTRY, { renamedAt: due, name, usage: response.usage });
+      pi.appendEntry(STATE_ENTRY, { renamedAt: due, name, usage: response.usage, ...(hostTitle && hostTitle !== PROTECTED_TITLE && { hostTitle }) });
       if (force) ctx.ui.notify(`Session renamed to ${name}.`, "info");
     } catch (error) {
       if (version === generation) ctx.ui.notify(error instanceof SessionNamerError ? error.message : "Could not name the session.", "warning");

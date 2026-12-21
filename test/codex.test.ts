@@ -9,6 +9,8 @@ import { DatabaseSync } from "node:sqlite";
 import { handleHook } from "../src/codex.ts";
 import { CONFIG_FILE, DEFAULTS, graphemes } from "../src/config.ts";
 
+for (const key of ["ORCA_STRUCTURED_SESSION", "ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE", "ORCA_PANE_KEY", "HC_TERMINAL_ID"]) delete process.env[key];
+
 async function fixture(t: TestContext, settings: Record<string, unknown> = {}) {
   const root = await mkdtemp(join(tmpdir(), "session-namer-codex-"));
   t.after(() => rm(root, { recursive: true, force: true }));

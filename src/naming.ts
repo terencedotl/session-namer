@@ -1,12 +1,13 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { FIELD_PATTERN, MODEL_FIELDS, SessionNamerError, graphemes, templateFields, type Config } from "./config.ts";
+import type { OwnedTitle } from "./host.ts";
 
 export const STATE_ENTRY = "@terencel/session-namer";
 const LEGACY_STATE_ENTRIES = ["@terencel/pi-session-namer", "pi-session-namer"];
 export const ICONS = ["🔎", "🔧", "🧪", "📦", "👀", "📝", "⚙️"];
 const MESSAGE_LIMIT = 1000;
 const CONTEXT_MESSAGE_LIMIT = 12;
-export interface NamingState { renamedAt: number[]; name?: string; }
+export interface NamingState { renamedAt: number[]; name?: string; hostTitle?: OwnedTitle; }
 export interface NamingContext { project: string; date: string; }
 
 export function dueCheckpoints(config: Config, round: number, state: NamingState): number[] {
@@ -45,6 +46,7 @@ export function namingState(entries: SessionEntry[]): NamingState {
   // Checkpoint records stay on the active branch, including across compaction and reload.
   const renamedAt: number[] = [];
   let name: string | undefined;
+  let hostTitle: OwnedTitle | undefined;
   for (const entry of entries) {
     if (entry.type !== "custom" || ![STATE_ENTRY, ...LEGACY_STATE_ENTRIES].includes(entry.customType) ||
         !entry.data || typeof entry.data !== "object") continue;
@@ -52,8 +54,9 @@ export function namingState(entries: SessionEntry[]): NamingState {
     if (!Array.isArray(data.renamedAt) || typeof data.name !== "string") continue;
     renamedAt.push(...data.renamedAt.filter(round => Number.isInteger(round) && round > 0));
     name = data.name;
+    hostTitle = data.hostTitle;
   }
-  return { renamedAt: [...new Set(renamedAt)], name };
+  return { renamedAt: [...new Set(renamedAt)], name, ...(hostTitle && { hostTitle }) };
 }
 
 export function conversationText(entries: SessionEntry[]): string {
