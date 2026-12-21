@@ -96,6 +96,11 @@ test("Orca launcher labels are writable when the runtime confirms their program 
   host.write({ ...host.read(), runtimeTitle: "Native Codex name | project" });
   assert(renameHost(binding, "codex", "Another replacement"));
   assert.equal(host.read().tab, "Another replacement");
+  host.write({ ...host.read(), tab: "Keep my Codex label", runtimeTitle: "Keep my Codex label" });
+  assert.equal(renameHost(binding, "codex", "Replacement"), PROTECTED_TITLE);
+  host.write({ ...host.read(), tab: "What is a clinometer?", runtimeTitle: "⠧ Define clinometer | project" });
+  assert(renameHost(binding, "codex", "Clinometer label"));
+  assert.equal(host.read().tab, "Clinometer label");
 });
 
 test("Herdr requires exact live membership and confirms the unnamed single-terminal tab", { skip }, async t => {

@@ -15,6 +15,7 @@ interface Label {
 }
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const CODEX_SPINNER = /^[\u2801-\u28ff] /u;
 const COMMAND_TIMEOUT_MS = 1500;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -102,10 +103,14 @@ function terminalLabel(binding: Extract<Binding, { kind: "terminal" }>, agent: A
   const folder = basename(terminal.worktreePath);
   const piTitle = `π - ${folder}`;
   // Orca can display the agent's own title without the runtime's workspace suffix.
+  const runtimeTitle = terminal.title?.replace(CODEX_SPINNER, "");
+  // A live Codex OSC title can coexist with a generated tab label based on the prompt.
+  const codexWorkingTitle = terminal.agentIdentity === "codex" && terminal.title && terminal.title !== tab.title &&
+    CODEX_SPINNER.test(terminal.title) && runtimeTitle?.endsWith(` | ${folder}`);
   const defaultTab = tab.title === folder || (agent === "pi" && (tab.title === piTitle ||
     (tab.title === `Pi - ${folder}` && terminal.title === piTitle))) ||
-    (agent === "codex" && (tab.title?.replace(/^[\u2801-\u28ff] /u, "") === folder ||
-      (Boolean(tab.title) && terminal.title === `${tab.title} | ${folder}`)));
+    (agent === "codex" && (tab.title?.replace(CODEX_SPINNER, "") === folder ||
+      (Boolean(tab.title) && runtimeTitle === `${tab.title} | ${folder}`) || codexWorkingTitle));
   return {
     target: split ? `orca-pane:${pane}` : `orca-tab:${tabId}`,
     title: split ? terminal.paneTitle : tab.title,
