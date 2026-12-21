@@ -85,7 +85,7 @@ function terminalLabel(binding: Extract<Binding, { kind: "terminal" }>, agent: A
   const [tabId, leafId] = pane.split(":");
   const target = ["--terminal", id];
   type Terminal = { handle: string; worktreeId: string; worktreePath: string; tabId: string; leafId: string;
-    connected: boolean; executionHostId: string; agentIdentity?: string; paneTitle?: string | null };
+    connected: boolean; executionHostId: string; agentIdentity?: string; title?: string | null; paneTitle?: string | null };
   const terminal = orca<{ terminal: Terminal }>(["terminal", "show", ...target])?.terminal;
   if (terminal?.connected !== true || terminal.executionHostId !== "local" || terminal.handle !== id || terminal.worktreeId !== workspace ||
       terminal.tabId !== tabId || terminal.leafId !== leafId || (terminal.agentIdentity && terminal.agentIdentity !== agent)) return;
@@ -100,8 +100,12 @@ function terminalLabel(binding: Extract<Binding, { kind: "terminal" }>, agent: A
   if (!split && (terminal.paneTitle || typeof terminal.worktreePath !== "string" ||
       (tab.title !== null && typeof tab.title !== "string"))) return;
   const folder = basename(terminal.worktreePath);
-  const defaultTab = tab.title === folder || (agent === "pi" && tab.title === `π - ${folder}`) ||
-    (agent === "codex" && tab.title?.replace(/^[\u2801-\u28ff] /u, "") === folder);
+  const piTitle = `π - ${folder}`;
+  // Orca can display the agent's own title without the runtime's workspace suffix.
+  const defaultTab = tab.title === folder || (agent === "pi" && (tab.title === piTitle ||
+    (tab.title === `Pi - ${folder}` && terminal.title === piTitle))) ||
+    (agent === "codex" && (tab.title?.replace(/^[\u2801-\u28ff] /u, "") === folder ||
+      (Boolean(tab.title) && terminal.title === `${tab.title} | ${folder}`)));
   return {
     target: split ? `orca-pane:${pane}` : `orca-tab:${tabId}`,
     title: split ? terminal.paneTitle : tab.title,

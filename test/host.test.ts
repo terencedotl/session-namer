@@ -82,6 +82,22 @@ test("Orca addresses a singleton tab or one split pane and protects custom title
   assert.equal(host.read().tab, "Codex tab");
 });
 
+test("Orca launcher labels are writable when the runtime confirms their program origin", { skip }, async t => {
+  const host = await fakeHost(t, { tab: "Pi - project", runtimeTitle: "Pi - project", agent: "pi" }, {
+    ORCA_TERMINAL_HANDLE: HOST_IDS.handle, ORCA_PANE_KEY: `${HOST_IDS.tab}:${HOST_IDS.leaf}`, ORCA_WORKTREE_ID: HOST_IDS.workspace,
+  });
+  const binding = hostBinding()!;
+  assert.equal(renameHost(binding, "pi", "Replacement"), PROTECTED_TITLE);
+  host.write({ ...host.read(), runtimeTitle: "π - project" });
+  assert(renameHost(binding, "pi", "Replacement"));
+  assert.equal(host.read().tab, "Replacement");
+  host.write({ ...host.read(), tab: "Native Codex name", runtimeTitle: "Native Codex name", agent: "codex" });
+  assert.equal(renameHost(binding, "codex", "Another replacement"), PROTECTED_TITLE);
+  host.write({ ...host.read(), runtimeTitle: "Native Codex name | project" });
+  assert(renameHost(binding, "codex", "Another replacement"));
+  assert.equal(host.read().tab, "Another replacement");
+});
+
 test("Herdr requires exact live membership and confirms the unnamed single-terminal tab", { skip }, async t => {
   const host = await fakeHost(t, { herdr: "1" }, { HC_TERMINAL_ID: "t7" });
   const binding = hostBinding()!;

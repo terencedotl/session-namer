@@ -12,7 +12,7 @@ export const HOST_IDS = {
   workspace: "project::/tmp/project",
 };
 
-interface Fixture { agent?: "codex" | "pi"; chat?: string; tab?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
+interface Fixture { agent?: "codex" | "pi"; chat?: string; tab?: string; runtimeTitle?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
   fail?: boolean; herdr?: string; calls?: number; }
 
 export async function fakeHost(t: TestContext, initial: Fixture, env: NodeJS.ProcessEnv) {
@@ -55,7 +55,7 @@ if (group === 'chat' && verb === 'rename' && flag('--session') === id.chat) {
 }
 if (group === 'terminal' && verb === 'show' && flag('--terminal') === id.handle) out = orca({terminal:{
   handle:id.handle, worktreeId:id.workspace, worktreePath:'/tmp/project', tabId:id.tab, leafId:s.wrongTarget ? id.chat : id.leaf,
-  executionHostId:'local', connected:true, paneTitle:s.pane, agentIdentity:s.agent}});
+  executionHostId:'local', connected:true, title:s.runtimeTitle, paneTitle:s.pane, agentIdentity:s.agent}});
 if (group === 'terminal' && verb === 'list' && flag('--worktree') === 'id:' + id.workspace) out = orca({visualLayouts:[{
   worktreeId:id.workspace, root:{tabs:[{tabId:id.tab,title:s.tab,panes:{type:s.split ? 'pane-split' : 'terminal',handle:id.handle,leafId:id.leaf}}]}}]});
 if (group === 'terminal' && ['rename','set-pane-title'].includes(verb) && flag('--terminal') === id.handle) {
