@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[v0.7.1 发布说明](https://github.com/terencedotl/session-namer/releases/tag/v0.7.1)
+[v0.7.2 发布说明](https://github.com/terencedotl/session-namer/releases/tag/v0.7.2)
 
 面向 Pi、Codex 和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 

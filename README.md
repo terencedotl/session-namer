@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-[Release v0.7.1](https://github.com/terencedotl/session-namer/releases/tag/v0.7.1)
+[Release v0.7.2](https://github.com/terencedotl/session-namer/releases/tag/v0.7.2)
 
 Automatic session naming for Pi, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
