@@ -2,6 +2,8 @@
 
 English | [简体中文](README_zh.md)
 
+[Release v0.7.0](https://github.com/terencedotl/session-namer/releases/tag/v0.7.0)
+
 Automatic session naming for Pi, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
 Example: `🔧 Dev | Auto-name`
@@ -37,6 +39,8 @@ Requires a local Codex client with plugins and lifecycle hooks. Standalone namin
 codex plugin marketplace add terencedotl/session-namer --ref main
 codex plugin add session-namer@session-namer
 ```
+
+For an existing Git marketplace installation, run `codex plugin marketplace upgrade session-namer` and then `codex plugin add session-namer@session-namer`.
 
 Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`, `PostToolUse`, `Stop`, and `Interrupt`. The plugin takes effect in new conversations. Configure it through the plugin, not through global `AGENTS.md`.
 

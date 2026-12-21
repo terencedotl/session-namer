@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+[v0.7.0 发布说明](https://github.com/terencedotl/session-namer/releases/tag/v0.7.0)
+
 面向 Pi、Codex 和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
 示例：`🔧 插件开发 | 自动命名会话`
@@ -37,6 +39,8 @@ pi install npm:@terencel/session-namer
 codex plugin marketplace add terencedotl/session-namer --ref main
 codex plugin add session-namer@session-namer
 ```
+
+已有 Git Marketplace 安装可运行 `codex plugin marketplace upgrade session-namer`，随后运行 `codex plugin add session-namer@session-namer` 更新。
 
 刷新或重启 Codex，在 `/hooks` 中审核并信任 `UserPromptSubmit`、`PostToolUse`、`Stop` 和 `Interrupt`。插件在新对话中生效。通过插件配置调整命名规则，无需修改全局 `AGENTS.md`。
 
