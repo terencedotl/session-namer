@@ -4,11 +4,11 @@ import { basename, isAbsolute, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CONFIG_FILE, parseConfig, readConfig, type Config } from "./config.ts";
-import { hostBinding, hostBindingKey, PROTECTED_TITLE, renameHost, type OwnedTitle } from "./host.ts";
+import { hostBinding, hostBindingKey, orcaBotChat, PROTECTED_TITLE, renameHost, type OwnedTitle } from "./host.ts";
 import { dueCheckpoints, namingInstructions, renderName, sessionDate } from "./naming.ts";
 
 interface Pending { turn: string; due: number[]; host?: { key: string; token: string; cwd: string; attempted?: boolean }; }
-interface State { count: number; seen: string[]; renamedAt: number[]; date: string; pending?: Pending; manual?: boolean; lastReceipt?: string; hostTitle?: OwnedTitle; }
+interface State { count: number; seen: string[]; renamedAt: number[]; date: string; pending?: Pending; manual?: boolean; protectedHost?: boolean; lastReceipt?: string; hostTitle?: OwnedTitle; }
 const TITLE_TOOL = /^(?:(?:mcp__)?codex_(?:app|tui)__|codex_(?:app|tui))set_thread_title$/;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -90,7 +90,10 @@ export async function applyHostTitle(input: Record<string, unknown>): Promise<bo
     const name = renderName(JSON.stringify(fields), config, { project: basename(active.cwd) || ".", date: state.date });
     active.attempted = true;
     const title = renameHost(binding, "codex", name, state.hostTitle);
-    if (title === PROTECTED_TITLE) state.manual = true;
+    if (title === PROTECTED_TITLE) {
+      state.manual = true;
+      state.protectedHost = true;
+    }
     else if (title) {
       state.hostTitle = title;
       completeCheckpoint(state);
@@ -122,10 +125,15 @@ export async function handleHook(payload: Record<string, unknown>, dataDir: stri
       state.count++;
       state.pending = undefined;
       const due = dueCheckpoints(config, state.count, state);
-      if (config.enabled && !state.manual && due.length) {
-        state.pending = { turn: turnKey, due };
-        if (binding) state.pending.host = { key: hostBindingKey(binding), token: randomUUID(), cwd };
-        output = { hookSpecificOutput: { hookEventName: event, additionalContext: instruction(config, state, cwd, dataDir) } };
+      const legacyManual = state.manual && !state.protectedHost && !state.hostTitle && !state.lastReceipt && !state.renamedAt.length;
+      if (config.enabled && due.length && (!state.manual || legacyManual) && (binding || !process.env.ORCA_STRUCTURED_SESSION)) {
+        const bot = binding?.kind === "chat" ? orcaBotChat(binding.id) : "ordinary";
+        if (bot && bot !== "ordinary" && !bot.home && bot.title === null && legacyManual) state.manual = false;
+        if (!state.manual && (bot === "ordinary" || bot?.home === false)) {
+          state.pending = { turn: turnKey, due };
+          if (binding) state.pending.host = { key: hostBindingKey(binding), token: randomUUID(), cwd };
+          output = { hookSpecificOutput: { hookEventName: event, additionalContext: instruction(config, state, cwd, dataDir) } };
+        }
       }
     } else if (event === "PostToolUse") {
       const args = object(payload.tool_input);

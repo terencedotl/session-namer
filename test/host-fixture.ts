@@ -13,6 +13,7 @@ export const HOST_IDS = {
 };
 
 interface Fixture { agent?: "codex" | "pi"; chat?: string; tab?: string; runtimeTitle?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
+  bot?: { title: string | null; home?: boolean; self?: boolean; closed?: boolean; ambiguous?: boolean; unavailable?: boolean; unconfirmed?: boolean };
   fail?: boolean; herdr?: string; calls?: number; }
 
 export async function fakeHost(t: TestContext, initial: Fixture, env: NodeJS.ProcessEnv) {
@@ -42,7 +43,9 @@ const assignment = key => a.find(x => x.startsWith(key + '='))?.slice(key.length
 const orca = result => ({ok:true, result});
 const wrote = (key, name, receipt) => {
   s.calls = (s.calls || 0) + 1;
-  if (!s.fail) s[key] = name;
+  if (!s.fail && key === 'bot') {
+    if (!s.bot.unconfirmed) s.bot.title = name;
+  } else if (!s.fail) s[key] = name;
   fs.writeFileSync(p, JSON.stringify(s));
   return s.fail ? {ok:false} : receipt;
 };
@@ -50,8 +53,17 @@ let out;
 if (file === 'orca' && flag('--environment') !== 'local') process.exit(2);
 if (group === 'agent' && verb === 'show' && ref === id.chat) out = orca({orcaSessionId:id.chat,kind:'chat',places:[{
   orcaSessionId:id.chat,kind:'chat',agent:s.agent, hostId:'local',title:s.chat}]});
+if (group === 'bot' && verb === 'chats') {
+  if (!s.bot || s.bot.unavailable) {
+    console.log(JSON.stringify({ok:false,error:s.bot ? {code:'runtime_unavailable'} : {
+      code:'invalid_argument',message:'Name the bot with --bot, or run this from the bot’s chat.'}}));
+    process.exit(1);
+  }
+  const row = {id:id.chat,title:s.bot.title,home:s.bot.home??false,self:s.bot.self??true,closed:s.bot.closed??false};
+  out = orca({bot:'Fixture Bot',chats:s.bot.ambiguous?[row,row]:[row]});
+}
 if (group === 'chat' && verb === 'rename' && flag('--session') === id.chat) {
-  const name = assignment('--name'); out = wrote('chat', name, orca({applied:true, name}));
+  const name = assignment('--name'); out = wrote(s.bot ? 'bot' : 'chat', name, orca({applied:true, name}));
 }
 if (group === 'terminal' && verb === 'show' && flag('--terminal') === id.handle) out = orca({terminal:{
   handle:id.handle, worktreeId:id.workspace, worktreePath:'/tmp/project', tabId:id.tab, leafId:s.wrongTarget ? id.chat : id.leaf,

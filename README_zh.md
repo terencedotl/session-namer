@@ -49,6 +49,7 @@ codex plugin add session-namer@session-namer
 在宿主实际使用的 Codex 或 Pi 配置中加载 Session Namer。宿主标签沿用相同的模板及轮次设置。如需首轮命名，之后每三轮再命名，在对应的 Session Namer 配置中设置 `{"renameAt":[1],"renameEvery":3}`。
 
 - **Orca：** 本机 Orca CLI 可用时，支持本地 Chat 标签页和 Terminal 标签页或分屏窗格。已使用 Orca 1.4.315 验证。Codex Chat 无需 `set_thread_title` 即可更新标签。
+- **Orca Bot：** Orca 能识别当前标签页时，支持本地 Bot 支线命名。保护 Home 和手动标签，要求 `bot chats` 提供每条聊天的标题元数据。
 - **Herdr：** 支持运行中的 Herdr 桌面版里的本地单终端标签页，要求 `PATH` 中有 `hc` 和 `herdr-app`。已使用 Herdr 0.1.21 和 Core 0.1.23 验证。在 Herdr 内使用 `codex --no-daemon` 启动 Codex。
 
 详见[宿主要求和标题保护规则](docs/platform-behavior.md#orca-and-herdr-host-labels)。

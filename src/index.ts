@@ -40,6 +40,7 @@ export default function sessionNamer(pi: ExtensionAPI): void {
           (previous && previous !== state.name))) return;
       if (!round) { if (force) ctx.ui.notify("Complete at least one conversation turn before naming the session.", "warning"); return; }
       const binding = hostBinding();
+      if (!binding && process.env.ORCA_STRUCTURED_SESSION) return;
       const hostLeaf = binding && `${sessionId}:${leaf}`;
       if (!force && hostLeaf && attemptedHostLeaf === hostLeaf) return;
       if (binding && !canRenameHost(binding, "pi", state.hostTitle)) {

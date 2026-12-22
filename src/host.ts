@@ -17,6 +17,7 @@ interface Label {
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const CODEX_SPINNER = /^[\u2801-\u28ff] /u;
 const COMMAND_TIMEOUT_MS = 1500;
+const ORCA_NOT_BOT_CHAT = "Name the bot with --bot, or run this from the bot’s chat.";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export function hostBinding(env = process.env): Binding | undefined {
@@ -42,18 +43,40 @@ export function hostBindingKey(binding: Binding): string {
   return digest(JSON.stringify(binding));
 }
 
-function command<T>(program: string, args: string[]): T | undefined {
+function command<T>(program: string, args: string[], includeError = false): T | undefined {
   const result = spawnSync(program, args, { encoding: "utf8", timeout: COMMAND_TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024, windowsHide: true });
-  if (result.status !== 0) return;
+  if (result.error || (result.status !== 0 && !(includeError && result.status === 1))) return;
   try { return JSON.parse(result.stdout) as T; } catch { return; }
 }
 
-function orca<T>(args: string[]): T | undefined {
+type OrcaReply<T> = { ok: true; result: T } | { ok: false; error?: { code?: string; message?: string } };
+
+function orcaReply<T>(args: string[], includeError = false): OrcaReply<T> | undefined {
   const { ORCA_CLI_COMMAND, ORCA_CLI_BIN_DIR } = process.env;
   if (ORCA_CLI_COMMAND && !isAbsolute(ORCA_CLI_COMMAND) && !/^(orca|orca-ide|orca-dev)$/.test(ORCA_CLI_COMMAND)) return;
   const program = ORCA_CLI_COMMAND || (ORCA_CLI_BIN_DIR && isAbsolute(ORCA_CLI_BIN_DIR) ? join(ORCA_CLI_BIN_DIR, "orca") : "orca");
-  const reply = command<{ ok: boolean; result: T }>(program, [...args, "--environment", "local", "--json"]);
+  return command<OrcaReply<T>>(program, [...args, "--environment", "local", "--json"], includeError);
+}
+
+function orca<T>(args: string[]): T | undefined {
+  const reply = orcaReply<T>(args);
   if (reply?.ok === true) return reply.result;
+}
+
+export function orcaBotChat(id: string): { home: boolean; title: string | null } | "ordinary" | undefined {
+  if (process.env.ORCA_AGENT_SESSION_ID !== id) return;
+  type BotRow = { id: string; home: boolean; title: string | null; self: boolean; closed: boolean };
+  // Orca resolves this request from the injected caller. Only use the matched row's title metadata.
+  const reply = orcaReply<{ chats: BotRow[] }>(["bot", "chats"], true);
+  if (reply?.ok === false && reply.error?.code === "invalid_argument" && reply.error.message === ORCA_NOT_BOT_CHAT &&
+      !Object.hasOwn(process.env, "ORCA_BOT_TOOLS_TOKEN")) return "ordinary";
+  if (reply?.ok !== true || !Array.isArray(reply.result?.chats)) return;
+  const matches = reply.result.chats.filter(row => row?.id === id || row?.self === true);
+  if (matches.length !== 1) return;
+  const [row] = matches;
+  if (row.id !== id || row.self !== true || row.closed !== false || typeof row.home !== "boolean" ||
+      (row.title !== null && typeof row.title !== "string")) return;
+  return { home: row.home, title: row.title === "" ? null : row.title };
 }
 
 function chatLabel(id: string, agent: Agent): Label | undefined {
@@ -61,14 +84,19 @@ function chatLabel(id: string, agent: Agent): Label | undefined {
   const result = orca<{ orcaSessionId: string; kind: string; places: Place[] }>(["agent", "show", id]);
   const place = result?.places?.length === 1 ? result.places[0] : undefined;
   if (result?.orcaSessionId !== id || result.kind !== "chat" || !place || place.orcaSessionId !== id ||
-      place.kind !== "chat" || place.agent !== agent || place.hostId !== "local" || typeof place.title !== "string") return;
+      place.kind !== "chat" || place.agent !== agent || place.hostId !== "local") return;
+  const bot = orcaBotChat(id);
+  if (!bot || (bot !== "ordinary" && bot.home) || (bot === "ordinary" && typeof place.title !== "string")) return;
   return {
     target: `orca-chat:${id}`,
-    title: place.title,
-    defaultTitle: agent === "codex" ? "Codex Chat" : "Pi Chat",
+    title: bot === "ordinary" ? place.title : bot.title,
+    defaultTitle: bot === "ordinary" ? (agent === "codex" ? "Codex Chat" : "Pi Chat") : undefined,
     write(name) {
       const reply = orca<{ applied: boolean; name: string }>(["chat", "rename", "--session", id, `--name=${name}`]);
-      return reply?.applied === true && reply.name === name;
+      if (reply?.applied !== true || reply.name !== name) return false;
+      if (bot === "ordinary") return true;
+      const updated = orcaBotChat(id);
+      return Boolean(updated && updated !== "ordinary" && !updated.home && updated.title === name);
     },
   };
 }

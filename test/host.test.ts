@@ -1,14 +1,69 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { applyHostTitle, handleHook } from "../src/codex.ts";
-import { hostBinding, PROTECTED_TITLE, renameHost } from "../src/host.ts";
+import { canRenameHost, hostBinding, PROTECTED_TITLE, renameHost } from "../src/host.ts";
 import { fakeHost, HOST_IDS } from "./host-fixture.ts";
 
 const skip = process.platform === "win32";
+
+test("Orca Bot uses its own branch metadata and confirms the visible label", { skip }, async t => {
+  const host = await fakeHost(t, { chat: "Fixture Bot", agent: "pi", bot: { title: null } }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  const binding = hostBinding()!;
+  assert.equal(canRenameHost(binding, "pi"), true);
+  const owned = renameHost(binding, "pi", "First branch title");
+  assert(owned && owned !== PROTECTED_TITLE);
+  assert.equal(host.read().bot?.title, "First branch title");
+  assert.equal(host.read().chat, "Fixture Bot");
+  assert(renameHost(binding, "pi", "Periodic branch title", owned));
+  host.write({ ...host.read(), bot: { title: "Fixture Bot" } });
+  assert.equal(renameHost(binding, "pi", "Unsafe overwrite", owned), PROTECTED_TITLE);
+  for (const flags of [{ home: true }, { self: false }, { closed: true }, { ambiguous: true }, { unavailable: true }]) {
+    host.write({ ...host.read(), bot: { title: null, ...flags } });
+    assert.equal(canRenameHost(binding, "pi", owned), false);
+    assert.equal(renameHost(binding, "pi", "Unsafe target", owned), undefined);
+  }
+  assert.equal(host.read().calls, 2);
+  host.write({ ...host.read(), bot: { title: null, unconfirmed: true } });
+  assert.equal(renameHost(binding, "pi", "No visible update"), undefined);
+});
+
+test("Codex recovers only an untitled Bot branch with a legacy host misclassification", { skip }, async t => {
+  const session = "legacy-bot-thread";
+  const host = await fakeHost(t, { chat: "Fixture Bot", agent: "codex", bot: { title: null, home: true } }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat, CODEX_THREAD_ID: session,
+  });
+  await writeFile(join(host.dir, "config.json"), JSON.stringify({ renameAt: [1], renameEvery: 3 }));
+  const event = (turn_id: string) => handleHook({ hook_event_name: "UserPromptSubmit", turn_id, session_id: session, cwd: process.cwd() }, host.dir);
+  assert.equal(await event("turn-1"), undefined);
+  const db = new DatabaseSync(join(host.dir, "state.sqlite3"));
+  t.after(() => db.close());
+  const snapshot = () => JSON.parse(String(db.prepare("SELECT state FROM sessions").get()?.state));
+  const storeState = (state: object) => db.prepare("UPDATE sessions SET state = ?").run(JSON.stringify(state));
+  storeState({ ...snapshot(), manual: true });
+  host.write({ ...host.read(), bot: { title: "Existing manual title" } });
+  assert.equal(await event("turn-2"), undefined);
+  assert.equal(snapshot().manual, true);
+  host.write({ ...host.read(), bot: { title: null } });
+  storeState({ ...snapshot(), lastReceipt: "native-title-receipt" });
+  assert.equal(await event("turn-3"), undefined);
+  storeState({ ...snapshot(), lastReceipt: undefined, protectedHost: true });
+  assert.equal(await event("turn-4"), undefined);
+  storeState({ ...snapshot(), protectedHost: undefined });
+  const output = (await event("turn-5"))?.hookSpecificOutput as { additionalContext: string };
+  assert.match(output.additionalContext, /checkpoint\(s\) 1, 3/);
+  const token = /"token":"([a-z0-9-]+)"/.exec(output.additionalContext)?.[1];
+  assert(token);
+  assert.equal(await applyHostTitle({ dataDir: host.dir, token, fields: { icon: "🧪", task: "Bot", summary: "Recovered" } }), true);
+  assert.equal(host.read().bot?.title, "🧪 Bot | Recovered");
+  assert.deepEqual(snapshot().renamedAt, [1, 3]);
+});
 
 test("Codex Orca Chat applies rendered checkpoints without its native title tool", { skip }, async t => {
   const session = "codex-fixture-thread";

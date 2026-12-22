@@ -31,10 +31,13 @@ The plugin detects a supported local host from the identifiers injected into the
 | Surface | Title written | Requirements |
 | --- | --- | --- |
 | Orca Chat | The current native Chat tab, including its label in Orca's sidebar | Orca CLI with `agent show` and `chat rename`, verified in Orca 1.4.315 |
+| Orca Bot | The current branch chat tab | Orca CLI with caller-scoped `bot chats` title metadata |
 | Orca Terminal | The current single-pane tab, or just its pane in a split tab | Orca CLI with terminal metadata, visual layouts, and title commands, verified in Orca 1.4.315 |
 | Herdr | The current single-terminal tab | Running Herdr desktop with `herdr-app` and `hc` on `PATH`, verified in Herdr 0.1.21 with core 0.1.23 |
 
-Codex updates the host label without calling `set_thread_title` or changing its standalone thread name. Pi sets its session name after the host confirms the label. Both reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
+Codex updates managed labels through the host CLI without calling `set_thread_title`. A managed terminal label is separate from Codex's native thread name. Pi sets its session name after the host confirms the label. Both reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
+
+For Orca Bot chats, `agent show` verifies the current local chat identity. Orca can report the Bot name there even when the chat has its own title. Session Namer uses only the matched current row's identity and title metadata from `bot chats` and reads it back after a write. It leaves Home and custom titles alone. It does not use or store conversation previews in the listing. If a legacy Codex naming record is marked manual with no successful or native naming receipt, the current branch can recover on a later input only when Orca confirms its title is empty. This recovery does not change any other session's record.
 
 An existing custom label or a subsequent manual label takes precedence over automatic naming, including when Pi's `/session-namer now` targets a managed host. The host CLIs expose display labels, so a custom label identical to the host's default cannot be distinguished from that default. Avoid renaming the same label concurrently; the host CLIs do not offer a conditional rename against the previously observed label. A failed host command leaves the checkpoint available for a later turn.
 
