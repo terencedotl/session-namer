@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-[Release v0.7.2](https://github.com/terencedotl/session-namer/releases/tag/v0.7.2)
+[Release v0.7.3](https://github.com/terencedotl/session-namer/releases/tag/v0.7.3)
 
 Automatic session naming for Pi, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
@@ -51,6 +51,8 @@ Load Session Namer in the Codex or Pi profile used by the host. Host labels use 
 - **Orca:** Supports local Chat tabs and local Terminal tabs or split panes with the Orca CLI available. Verified with Orca 1.4.315. Codex Chat can name its tab without `set_thread_title`.
 - **Orca Bot:** Names local branch chats when Orca identifies the current tab. Home and custom labels are protected. This requires `bot chats` to return per-chat title metadata.
 - **Herdr:** Supports local, single-terminal tabs in the running Herdr desktop with `hc` and `herdr-app` on `PATH`. Verified with Herdr 0.1.21 and core 0.1.23. Launch Codex with `codex --no-daemon` inside Herdr.
+
+An untitled Orca Bot branch can recover from a legacy manual flag after its Codex runtime loads the updated hooks. Closing and reopening the tab can reuse the running agent.
 
 See [host requirements and title protection](docs/platform-behavior.md#orca-and-herdr-host-labels).
 
