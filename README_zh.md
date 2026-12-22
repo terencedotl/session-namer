@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[v0.7.3 发布说明](https://github.com/terencedotl/session-namer/releases/tag/v0.7.3)
+[npm v0.8.0](https://www.npmjs.com/package/@terencel/session-namer/v/0.8.0) · [变更记录](CHANGELOG.md)
 
 面向 Pi、Pi Roam、Codex 和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
@@ -33,13 +33,13 @@ pi install npm:@terencel/session-namer
 
 ### Pi Roam
 
-Pi Roam 1.10.0 使用独立的 Harness worker 插件。在本仓库根目录运行以下命令，将插件安装到正在运行的测试 Pi：
+将 Harness worker 插件安装到要启用它的 Pi，目标 Pi 需要正在运行。已通过 Pi Roam 1.10.0 验证。
 
 ```sh
-pi-roam --dir /path/to/test-pi plugin install .
+pi-roam --pi default plugin install npm:@terencel/session-namer
 ```
 
-当前主代理在首条及每三条用户消息后使用标准模板。worker 检查 Rename 权限，通过 Pi Roam 的原生工具写入标题，并保留手动名称。恢复上一次生成的标题后，后续检查点可继续命名。Pi CLI 配置独立。详见 [Pi Roam 用法和限制](roam/README.md)。
+用 `--pi` 按名称选择实例，或用 `--dir` 按目录选择。插件 ID 为 `terencel.session-namer`，安装后在目标 Pi 中默认启用。当前会话的主代理在第 1、3、6 轮及此后每三轮使用标准模板。worker 检查 Rename 权限，通过 Pi Roam 的原生工具写入标题，并保留手动名称。恢复上一次生成的标题后，后续检查点可继续命名。Pi CLI 配置独立。详见 [Pi Roam 用法、macOS 命令和限制](roam/README.md)。
 
 ### Codex
 
