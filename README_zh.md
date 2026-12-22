@@ -4,7 +4,7 @@
 
 [v0.7.3 发布说明](https://github.com/terencedotl/session-namer/releases/tag/v0.7.3)
 
-面向 Pi、Codex 和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
+面向 Pi、Pi Roam、Codex 和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
 示例：`🔧 插件开发 | 自动命名会话`
 
@@ -30,6 +30,16 @@ pi install npm:@terencel/session-namer
 已有会话运行 `/reload` 后生效，新会话直接加载插件。
 
 如从旧包 `@terencel/pi-session-namer` 迁移，先运行 `pi remove npm:@terencel/pi-session-namer`。已有配置及命名记录保持兼容。如已通过本地路径安装同一插件，先移除该安装条目，再安装 npm 版本。
+
+### Pi Roam
+
+Pi Roam 1.10.0 使用独立的 Harness worker 插件。在本仓库根目录运行以下命令，将插件安装到正在运行的测试 Pi：
+
+```sh
+pi-roam --dir /path/to/test-pi plugin install .
+```
+
+当前主代理在首条及每三条用户消息后使用标准模板。worker 检查 Rename 权限，通过 Pi Roam 的原生工具写入标题，并保留手动名称。恢复上一次生成的标题后，后续检查点可继续命名。Pi CLI 配置独立。详见 [Pi Roam 用法和限制](roam/README.md)。
 
 ### Codex
 

@@ -1,7 +1,7 @@
 {
   "name": "@terencel/session-namer",
   "version": "0.7.3",
-  "description": "Session title automation and suggestions for Pi, Codex, Claude Code and Antigravity.",
+  "description": "Session title automation and suggestions for Pi, Pi Roam, Codex, Claude Code and Antigravity.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -28,8 +28,12 @@
       "./src/index.ts"
     ]
   },
+  "chord": {
+    "plugins": ["roam"]
+  },
   "files": [
     "src",
+    "roam",
     "README.md",
     "README_zh.md",
     "docs/configuration.md",
@@ -53,7 +57,11 @@
     "check": "npm run typecheck && npm test"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=1.2.0 <2.0.0"
+    "@earendil-works/pi-coding-agent": ">=1.2.0 <2.0.0",
+    "@earendil-works/pi-roam": "^1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-roam": { "optional": true }
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.6.0",

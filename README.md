@@ -4,7 +4,7 @@ English | [简体中文](README_zh.md)
 
 [Release v0.7.3](https://github.com/terencedotl/session-namer/releases/tag/v0.7.3)
 
-Automatic session naming for Pi, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
+Automatic session naming for Pi, Pi Roam, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
 Example: `🔧 Dev | Auto-name`
 
@@ -30,6 +30,16 @@ pi install npm:@terencel/session-namer
 Run `/reload` in an existing session; new sessions load the plugin automatically.
 
 If migrating from the previous package `@terencel/pi-session-namer`, first run `pi remove npm:@terencel/pi-session-namer`. Existing settings and naming records remain compatible. Remove a local-path installation of the same plugin before installing the npm version.
+
+### Pi Roam
+
+Pi Roam 1.10.0 uses a separate Harness worker plugin. From this checkout, install into a running test Pi:
+
+```sh
+pi-roam --dir /path/to/test-pi plugin install .
+```
+
+The current main agent uses the standard title template on the first and every third user message. The worker checks Rename permission, writes through Pi Roam's own rename tool, and preserves custom titles. Restoring the last generated title lets later checkpoints resume. Pi CLI configuration is separate. See [Pi Roam usage and limits](roam/README.md).
 
 ### Codex
 
