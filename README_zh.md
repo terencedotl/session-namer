@@ -33,7 +33,7 @@ pi install npm:@terencel/session-namer
 
 ### Pi Roam
 
-将 Harness worker 插件安装到要启用它的 Pi，目标 Pi 需要正在运行。已通过 Pi Roam 1.10.0 验证。
+将 Harness worker 插件安装到要启用它的 Pi，目标 Pi 需要正在运行。已通过 Pi Roam 1.10.0 验证。通过 npm 来源安装时，运行目标 Pi 的 Node 发行版需要包含 npm。若缺少 npm，可[下载正式 npm 包并从目录安装](roam/README.md#macos-app)。
 
 ```sh
 pi-roam --pi default plugin install npm:@terencel/session-namer

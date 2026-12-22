@@ -33,7 +33,7 @@ If migrating from the previous package `@terencel/pi-session-namer`, first run `
 
 ### Pi Roam
 
-Install the Harness worker plugin in the running Pi where you want it enabled. Tested with Pi Roam 1.10.0.
+Install the Harness worker plugin in the running Pi where you want it enabled. Tested with Pi Roam 1.10.0. The running Pi's Node distribution needs npm for an npm source. If it lacks npm, use the [published-package folder installation](roam/README.md#macos-app).
 
 ```sh
 pi-roam --pi default plugin install npm:@terencel/session-namer
