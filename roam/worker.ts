@@ -1,10 +1,10 @@
 import { basename } from "node:path";
-import { type Context, agentTool, contribute, defineFacet, obj, opt, str, withTicks } from "@earendil-works/pi-roam/v1";
+import { type Context, agentTool, contribute, defineFacet, obj, opt, str, until, withAbortSignal, withTicks } from "@earendil-works/pi-roam/v1";
 import { conversationId, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { defineExtension, type ConversationId, type Cursor, hook, ToolTask, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { answered, defineTool, HarnessPlugins, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import { namingInstructions, renderName, sessionDate } from "../src/naming.ts";
-import { ROAM_CONFIG, roamCheckpoints, type RoamNamingState } from "../src/roam-naming.ts";
+import { ROAM_CONFIG, roamCheckpoints, roamDefaultTitle, type RoamNamingState } from "../src/roam-naming.ts";
 import { sessionNamer } from "./plugin.ts";
 
 const TOOL = agentTool("terencel.session-namer", "rename");
@@ -12,6 +12,7 @@ const NATIVE_RENAME = "pi__things__workspace__rename";
 const ATTEMPT = sessionNamer.id("attempt");
 const RECEIPT = sessionNamer.id("receipt");
 const FIELD_LIMIT = 1000;
+const FIRST_TITLE_WAIT_MS = 1000;
 
 export default defineFacet((host) => contribute(host, sessionNamer.id("naming"), self => {
   const runtime = self.registry(WorkerRuntime);
@@ -26,10 +27,10 @@ export default defineFacet((host) => contribute(host, sessionNamer.id("naming"),
     const choice = settings.value;
     if (!choice?.known || choice.ended || conversationId(choice.main) !== conversation || !open || open.closing ||
         !here || here.state.value.kind !== "live" || here.info.value.workspace !== runtime.value.session || !withTicks(here, "rename")) return;
-    return { open, title: here.info.value.name };
+    return { open, here, title: here.info.value.name };
   }
 
-  async function eligible(conversation: ConversationId, ctx: Context) {
+  async function eligible(conversation: ConversationId, ctx: Context, waitForFirstTitle = false) {
     const target = current(conversation);
     if (!target) return;
     const thread = await target.open.durable.conversation(conversation, ctx);
@@ -64,9 +65,21 @@ export default defineFacet((host) => contribute(host, sessionNamer.id("naming"),
         }
       }
     } while (cursor !== undefined);
-    if (current(conversation)?.title !== target.title) return;
-    const due = roamCheckpoints(state, target.title);
-    if (due.length) return { due, title: target.title, round: state.round };
+    const firstTitle = waitForFirstTitle && state.round === 1 && state.latestFromPerson &&
+      !state.name && state.attemptedRound !== state.round ? roamDefaultTitle(state.firstMessage) : "";
+    if (firstTitle && target.here.info.value.name !== firstTitle) {
+      // Pi Roam names from the first input independently of preparing the model request.
+      const deadline = AbortSignal.timeout(FIRST_TITLE_WAIT_MS);
+      try {
+        await until(target.here.info, info => info.name === firstTitle, withAbortSignal(deadline, ctx));
+      } catch (error) {
+        if (!deadline.aborted || ctx.abortSignal?.aborted) throw error;
+      }
+    }
+    const active = current(conversation);
+    if (active?.here !== target.here || (active.title !== target.title && active.title !== firstTitle)) return;
+    const due = roamCheckpoints(state, active.title);
+    if (due.length) return { due, title: active.title, round: state.round };
   }
 
   const field = opt(str({ max: FIELD_LIMIT }));
@@ -76,7 +89,7 @@ export default defineFacet((host) => contribute(host, sessionNamer.id("naming"),
       key: "session-namer",
       async render({ conversationId: conversation, agent }, ctx) {
         if (!agent.tools.some(tool => tool.name === TOOL) || !agent.callable.some(tool => tool.name === NATIVE_RENAME)) return;
-        const checkpoint = await eligible(conversation, ctx);
+        const checkpoint = await eligible(conversation, ctx, true);
         if (!checkpoint) return;
         return [
           `Session naming checkpoint ${checkpoint.due.join(", ")}. Complete the user's task, then call ${TOOL} once with the naming fields before the final answer.`,
