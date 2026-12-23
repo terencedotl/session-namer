@@ -34,6 +34,19 @@ test("Orca Bot uses its own branch metadata and confirms the visible label", { s
   assert.equal(renameHost(binding, "pi", "No visible update"), undefined);
 });
 
+test("DSH Orca Chat recognizes its default label and confirms renames", { skip }, async t => {
+  const host = await fakeHost(t, { agent: "dsh", chat: "DeepSeek Harness Chat" }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  const binding = hostBinding()!;
+  const owned = renameHost(binding, "dsh", "First DSH title");
+  assert(owned && owned !== PROTECTED_TITLE);
+  assert.equal(host.read().chat, "First DSH title");
+  host.write({ ...host.read(), chat: "Manual DSH title" });
+  assert.equal(renameHost(binding, "dsh", "Unsafe DSH title", owned), PROTECTED_TITLE);
+  assert.equal(host.read().chat, "Manual DSH title");
+});
+
 test("Codex recovers only an untitled Bot branch with a legacy host misclassification", { skip }, async t => {
   const session = "legacy-bot-thread";
   const host = await fakeHost(t, { chat: "Fixture Bot", agent: "codex", bot: { title: null, home: true } }, {

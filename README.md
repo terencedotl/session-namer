@@ -4,7 +4,7 @@ English | [简体中文](README_zh.md)
 
 [v0.8.0 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.8.0) · [Changelog](CHANGELOG.md)
 
-Automatic session naming for Pi, Pi Roam, Codex, and Claude Code, plus checkpoint-based title suggestions for Antigravity.
+Automatic session naming for Pi, Pi Roam, Codex, DeepSeek Harness (dsh), and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
 Example: `🔧 Dev | Auto-name`
 
@@ -41,6 +41,16 @@ pi-roam --pi default plugin install npm:@terencel/session-namer
 
 Use `--pi` to select a named Pi or `--dir` to select a Pi by its directory. The plugin ID is `terencel.session-namer`. It is enabled by default in the selected Pi. The current session's main agent uses the standard title template at the first and every third user message. The worker checks Rename permission, uses Pi Roam's native rename tool, and preserves custom titles. Restoring the last generated title lets later checkpoints resume. Pi CLI configuration is separate. See [Pi Roam usage, macOS command, and limits](roam/README.md).
 
+### DeepSeek Harness (dsh)
+
+Requires DeepSeek Harness 0.3.0-rc.4 or a compatible version and the Orca CLI for title writes. Install the bundle in the `acp` profile used by Orca:
+
+```sh
+dsh plugin --profile acp add @terencel/session-namer
+```
+
+For a local checkout, pass its directory instead of the package name. The bundle adds a Host plugin that names Orca Chat and Orca Bot branch chats after completed turns, using the current session's model route from DSH's LLM service. DSH ACP disables model-generated DSH titles; Session Namer writes the Orca label separately. Configuration is read from `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`). Existing warm DSH chats keep their loaded composition until reopened or restarted.
+
 ### Codex
 
 Requires a local Codex client with plugins and lifecycle hooks. Standalone naming also requires the native current-task naming tool. Install from the custom GitHub marketplace:
@@ -60,6 +70,7 @@ Load Session Namer in the Codex or Pi profile used by the host. Host labels use 
 
 - **Orca:** Supports local Chat tabs and local Terminal tabs or split panes with the Orca CLI available. Verified with Orca 1.4.315. Codex Chat can name its tab without `set_thread_title`.
 - **Orca Bot:** Names local branch chats when Orca identifies the current tab. Home and custom labels are protected. This requires `bot chats` to return per-chat title metadata.
+- **DeepSeek Harness in Orca:** The dsh bundle supports local Orca Chat and Orca Bot branch chats through the Orca CLI. Verified with Orca 1.4.316 and DSH 0.3.0-rc.4. DSH subagents and side/rewind children are left alone.
 - **Herdr:** Supports local, single-terminal tabs in the running Herdr desktop with `hc` and `herdr-app` on `PATH`. Verified with Herdr 0.1.21 and core 0.1.23. Launch Codex with `codex --no-daemon` inside Herdr.
 
 An untitled Orca Bot branch can recover from a legacy manual flag after its Codex runtime loads the updated hooks. Closing and reopening the tab can reuse the running agent.
@@ -110,6 +121,7 @@ For example, to rename every three counted turns instead, set:
 | Codex | `PLUGIN_DATA/config.json` (typically `~/.codex/plugins/data/session-namer-session-namer/config.json`) | `.codex/terencel-session-namer.json` |
 | Claude Code | `CLAUDE_PLUGIN_DATA/config.json` (typically `~/.claude/plugins/data/session-namer-session-namer/config.json`) | `.claude/terencel-session-namer.json` |
 | Antigravity | `~/.gemini/config/session-namer/config.json` | `.agents/terencel-session-namer.json` |
+| DeepSeek Harness (dsh) | `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`) | — |
 
 In Pi, use `/session-namer config` or `/session-namer config project` to edit settings, `/session-namer` to view status, and `/session-namer now` to rename manually (may overwrite a manual title). Edit the JSON directly in Antigravity. In Codex and Claude Code, edit the JSON files or ask the Session Namer skill to configure the plugin.
 
@@ -123,11 +135,13 @@ See the [configuration reference](docs/configuration.md) for the full defaults, 
 | --- | --- | --- |
 | Pi | Completed user/assistant exchanges | Additional naming request; the current model or a configured model |
 | Codex | Distinct user-prompt turns observed by the plugin | Current conversation model; no separate model request |
+| DeepSeek Harness (dsh) | Completed turns reported by DSH | Additional naming request through DSH's LLM service; the current session route or a configured model |
 | Claude Code | User-prompt events observed by the plugin | Current conversation model; no separate model request |
 | Antigravity | First model invocation for each observed user turn | Current conversation model; no separate model request |
 
-- **Pi:** Naming requests send a limited selection of conversation text to the chosen model. Text is not automatically anonymized; each request incurs additional model usage.
+- **Pi:** Naming requests carry the Pi session ID to route-scoped providers such as OpenCode Go. Requests send a limited selection of conversation text to the chosen model. Text is not automatically anonymized; each request incurs additional model usage.
 - **Codex:** Uses a supported host label in Orca or Herdr and the native title tool in standalone clients. Unconfirmed writes do not block task completion. Some direct title changes made through client interfaces are indistinguishable from default labels.
+- **DeepSeek Harness (dsh):** Uses the Orca CLI for local Orca Chat and Bot branch labels. The naming request sends selected conversation text to the current route and incurs additional model usage; checkpoints are written only after the host confirms the label.
 - **Claude Code:** Uses the local SDK for title metadata. Immediate terminal-title display depends on the client.
 - **Antigravity:** The client requires you to apply suggestions in its title editor.
 

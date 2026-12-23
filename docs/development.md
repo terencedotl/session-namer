@@ -9,7 +9,7 @@ npm install
 npm run check
 ```
 
-Pi SDK tests use simulated model responses to verify fixed and recurring checkpoints, templates, configuration overrides, manual-name protection, cancellation, invalid-response retries, and deduplication on reload. Additional tests cover turn counting, Unicode title length, and migration of existing configuration and naming records. Codex tests use actual hook commands with simulated lifecycle events and native naming-tool receipts to check checkpoints, deduplication, non-blocking failures, and configuration overrides. Host tests replace the Orca and Herdr executables with controlled fixtures to verify exact targeting, checkpoint confirmation, failure recovery, and protection of custom labels. Claude Code tests cover fixed and recurring checkpoints, shared templates, manual-title protection, invalid requests, and bounded recovery.
+Pi SDK tests use simulated model responses to verify fixed and recurring checkpoints, templates, configuration overrides, manual-name protection, cancellation, invalid-response retries, session-id routing, length-truncated retries, and deduplication on reload. Additional tests cover turn counting, Unicode title length, and migration of existing configuration and naming records. Codex tests use actual hook commands with simulated lifecycle events and native naming-tool receipts to check checkpoints, deduplication, non-blocking failures, and configuration overrides. DeepSeek Harness tests exercise the DSH bundle plugin against simulated DSH sessions and the controlled Orca host fixture, including resumed sessions, subagent filtering, session routing, manual-title protection, and retry behavior. Host tests replace the Orca and Herdr executables with controlled fixtures to verify exact targeting, checkpoint confirmation, failure recovery, and protection of custom labels. Claude Code tests cover fixed and recurring checkpoints, shared templates, manual-title protection, invalid requests, and bounded recovery.
 
 ## Local development
 
@@ -17,6 +17,7 @@ Run these commands from the repository root:
 
 - Pi: `pi -e ./src/index.ts`.
 - Codex: add the local repository as a marketplace with `codex plugin marketplace add "$PWD"`, then run `codex plugin add session-namer@session-namer`. Trust the lifecycle hooks before testing automatic naming.
+- DeepSeek Harness (dsh): run `npm run build:dsh` to compile the bundle entry points into `dsh/`, then link the checkout into the Orca ACP profile with `dsh plugin --profile acp add "$PWD"`. Start a new Orca Chat or reopen a DSH conversation so the profile reloads; `dsh --profile acp --dump-config` should list the `terencel-session-namer` row.
 - Claude Code: `claude --plugin-dir .`.
 
 ## Antigravity local smoke test

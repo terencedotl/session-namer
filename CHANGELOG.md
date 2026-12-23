@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fix Pi naming requests on route-scoped providers such as OpenCode Go by sending the Pi session ID. Raise the naming output budget and treat length-truncated responses as retryable failures.
+- Add DeepSeek Harness (dsh) support for local Orca Chat and Orca Bot branch chats. Install the dsh bundle in the `acp` profile with `dsh plugin --profile acp add @terencel/session-namer`; completed DSH turns use the current session route through DSH's LLM service, persist checkpoints, protect manual labels, and recover untitled resumed sessions.
+
 ## 0.8.0
 
 - Add Session Namer to Pi Roam 1.10.0. The main agent can name its current session at the first and every third user message using Pi Roam's native rename tool. Custom titles are protected.

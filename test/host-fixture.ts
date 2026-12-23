@@ -12,7 +12,7 @@ export const HOST_IDS = {
   workspace: "project::/tmp/project",
 };
 
-interface Fixture { agent?: "codex" | "pi"; chat?: string; tab?: string; runtimeTitle?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
+interface Fixture { agent?: "codex" | "pi" | "dsh"; chat?: string; tab?: string; runtimeTitle?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
   bot?: { title: string | null; home?: boolean; self?: boolean; closed?: boolean; ambiguous?: boolean; unavailable?: boolean; unconfirmed?: boolean };
   fail?: boolean; herdr?: string; calls?: number; }
 
@@ -20,7 +20,7 @@ export async function fakeHost(t: TestContext, initial: Fixture, env: NodeJS.Pro
   const dir = await mkdtemp(join(tmpdir(), "session-namer-host-"));
   const stateFile = join(dir, "state.json");
   const keys = ["ORCA_STRUCTURED_SESSION", "ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE", "ORCA_PANE_KEY", "ORCA_WORKTREE_ID",
-    "ORCA_CLI_BIN_DIR", "ORCA_CLI_COMMAND", "HC_TERMINAL_ID", "CODEX_THREAD_ID", "PATH"];
+    "ORCA_CLI_BIN_DIR", "ORCA_CLI_COMMAND", "ORCA_BOT_TOOLS_TOKEN", "HC_TERMINAL_ID", "CODEX_THREAD_ID", "PATH"];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   for (const key of keys) delete process.env[key];
   Object.assign(process.env, env, { PATH: `${dir}${delimiter}${previous.PATH}`, ORCA_CLI_COMMAND: join(dir, "orca") });

@@ -24,18 +24,24 @@ Some standalone clients do not provide `set_thread_title`, including certain non
 
 The plugin stores turn counts, hashed session, host and title identifiers, and pending checkpoint metadata in its own data directory. It does not store raw user prompts, conversation contents, or title text. An external rename observed through the native naming tool stops automatic naming for that session. Set `enabled: false` to lock a name when a client does not make a manual rename detectable.
 
+## DeepSeek Harness turn counting, privacy, and safeguards
+
+DeepSeek Harness (dsh) counts completed root-session turns reported by DSH's completed `turn/end` records. Subagent sessions and side or rewind children are ignored. Fixed and recurring checkpoints use the shared template and schedule. The current session's logged request route is used by default; `model` may select an explicit `provider/model`. The plugin makes an auxiliary request through DSH's LLM service with purpose `session-title`, DSH session routing, the lowest available reasoning effort, a 2048-token output limit, and a 60-second deadline. The request sends only the first two and most recent ten user/assistant text messages, up to 1,000 characters each, excluding tool results, images, and reasoning blocks.
+
+Checkpoint state is stored per hashed DSH session identifier under `<DSH_HOME>/terencel-session-namer-state/` and contains only renamed checkpoints and hashed host-ownership records. Manual labels are protected through the host CLI before and after the naming request. A failed, cancelled, or unconfirmed request leaves the checkpoint pending for a later completed turn. On a new DSH process, existing completed turns are reconsidered when the session is created or resumed, allowing an untitled chat to recover its label. DSH's ACP bundle disables DSH's own model-generated session titles; Session Namer writes the Orca label through the Orca CLI instead. Session text is not automatically anonymized and is sent to the selected model route; each naming request incurs additional model usage.
+
 ## Orca and Herdr host labels
 
-The plugin detects a supported local host from the identifiers injected into the current agent process. Install or load a build with host support in the Codex or Pi profile used by the host. For Codex, enable and trust the plugin's lifecycle hooks and allow the local naming command if prompted. In Herdr, launch Codex with `codex --no-daemon` so its execution tools inherit the terminal identity. A supported host needs no additional naming configuration.
+The plugin detects a supported local host from the identifiers injected into the current agent process. Install or load a build with host support in the Codex or Pi profile used by the host, or add the dsh bundle to the DSH `acp` profile for DeepSeek Harness Orca chats. For Codex, enable and trust the plugin's lifecycle hooks and allow the local naming command if prompted. In Herdr, launch Codex with `codex --no-daemon` so its execution tools inherit the terminal identity. A supported host needs no additional naming configuration.
 
 | Surface | Title written | Requirements |
 | --- | --- | --- |
-| Orca Chat | The current native Chat tab, including its label in Orca's sidebar | Orca CLI with `agent show` and `chat rename`, verified in Orca 1.4.315 |
-| Orca Bot | The current branch chat tab | Orca CLI with caller-scoped `bot chats` title metadata |
-| Orca Terminal | The current single-pane tab, or just its pane in a split tab | Orca CLI with terminal metadata, visual layouts, and title commands, verified in Orca 1.4.315 |
+| Orca Chat | The current native Chat tab, including its label in Orca's sidebar | Orca CLI with `agent show` and `chat rename`, verified in Orca 1.4.315; works with Pi, Codex, and dsh agents |
+| Orca Bot | The current branch chat tab | Orca CLI with caller-scoped `bot chats` title metadata; works with Pi, Codex, and dsh agents |
+| Orca Terminal | The current single-pane tab, or just its pane in a split tab | Orca CLI with terminal metadata, visual layouts, and title commands, verified in Orca 1.4.315; dsh terminal support is unverified |
 | Herdr | The current single-terminal tab | Running Herdr desktop with `herdr-app` and `hc` on `PATH`, verified in Herdr 0.1.21 with core 0.1.23 |
 
-Codex updates managed labels through the host CLI without calling `set_thread_title`. A managed terminal label is separate from Codex's native thread name. Pi sets its session name after the host confirms the label. Both reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
+Codex updates managed labels through the host CLI without calling `set_thread_title`. A managed terminal label is separate from Codex's native thread name. Pi and dsh set their session labels after the host confirms the name. All reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
 
 For Orca Bot chats, `agent show` verifies the current local chat identity. Orca can report the Bot name there even when the chat has its own title. Session Namer uses only the matched current row's identity and title metadata from `bot chats` and reads it back after a write. It leaves Home and custom titles alone. It does not use or store conversation previews in the listing. If a legacy Codex naming record is marked manual with no successful or native naming receipt, the current branch can recover on a later input only when Orca confirms its title is empty. This recovery does not change any other session's record.
 
@@ -57,6 +63,8 @@ The plugin stores turn counts, hashed conversation identifiers, and checkpoint s
 
 ## Troubleshooting
 
+- **Pi naming unavailable with OpenCode Go:** The naming request must carry the Pi session ID so OpenCode Go receives `x-opencode-session`. Update to a build with this fix; a warm Pi Chat process loads extensions only at start, so reopen or restart it after updating.
+- **DSH naming unavailable:** Check that `dsh --profile acp --dump-config` lists the `terencel-session-namer` row and that the Orca CLI has `agent show`, `bot chats`, and `chat rename` available. DSH loads profile plugins at process start; reopen the chat or restart its DSH provider after installing or updating the bundle. Existing completed turns are reconsidered when the new process creates or resumes the session.
 - **Codex naming unavailable:** Check that all four Session Namer hooks are enabled and trusted in `/hooks`. Standalone clients need the native title tool. Orca and Herdr need the local CLI and a verified current host identity.
 - **Codex MCP transport error:** If `set_thread_title` reports an HTTP transport failure, the native connection may be unavailable. Session Namer does not repair that connection; the task can finish normally and a later prompt can retry the checkpoint.
 - **A manual title is being overwritten:** Disable automatic naming with `enabled: false` in the [configuration](configuration.md). Multiple naming plugins must not be enabled for the same session.

@@ -12,8 +12,9 @@ Session Namer supports the same title templates and trigger settings across Pi, 
 | Codex | `PLUGIN_DATA/config.json` in the plugin's writable directory; typically `~/.codex/plugins/data/session-namer-session-namer/config.json` with the default marketplace installation | `.codex/terencel-session-namer.json` |
 | Claude Code | `CLAUDE_PLUGIN_DATA/config.json` in the plugin's writable directory; typically `~/.claude/plugins/data/session-namer-session-namer/config.json` with the default marketplace installation | `.claude/terencel-session-namer.json` |
 | Antigravity | `~/.gemini/config/session-namer/config.json` | `.agents/terencel-session-namer.json` |
+| DeepSeek Harness (dsh) | `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`) | — |
 
-In Pi, run `/session-namer config` or `/session-namer config project` to edit the configuration. In Codex and Claude Code, edit the JSON files directly or explicitly ask the Session Namer skill to configure the plugin. In Antigravity, edit the JSON files directly. Project settings override matching global fields.
+In Pi, run `/session-namer config` or `/session-namer config project` to edit the configuration. In Codex, Claude Code, and DeepSeek Harness, edit the JSON files directly or explicitly ask the Session Namer skill to configure the plugin. In Antigravity, edit the JSON files directly. Project settings override matching global fields; DSH currently reads the global file only.
 
 Specify only the fields you want to change. Other fields inherit the global configuration or the following defaults. Changes take effect at the next naming trigger without restarting Pi.
 

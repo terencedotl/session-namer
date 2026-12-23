@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { basename, isAbsolute, join } from "node:path";
 
-type Agent = "codex" | "pi";
+type Agent = "codex" | "pi" | "dsh";
 type Binding = { kind: "chat"; id: string } | { kind: "terminal"; id: string; pane: string; workspace: string } |
   { kind: "herdr"; id: string; spaceId: string; tabId: string };
 export interface OwnedTitle { target: string; title: string; }
@@ -90,7 +90,7 @@ function chatLabel(id: string, agent: Agent): Label | undefined {
   return {
     target: `orca-chat:${id}`,
     title: bot === "ordinary" ? place.title : bot.title,
-    defaultTitle: bot === "ordinary" ? (agent === "codex" ? "Codex Chat" : "Pi Chat") : undefined,
+    defaultTitle: bot === "ordinary" ? (agent === "codex" ? "Codex Chat" : agent === "pi" ? "Pi Chat" : "DeepSeek Harness Chat") : undefined,
     write(name) {
       const reply = orca<{ applied: boolean; name: string }>(["chat", "rename", "--session", id, `--name=${name}`]);
       if (reply?.applied !== true || reply.name !== name) return false;

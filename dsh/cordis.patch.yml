@@ -1,0 +1,5 @@
+# Session Namer for DeepSeek Harness (Orca Bot branch chats)
+- insert:
+    - id: terencel-session-namer
+      name: '@terencel/session-namer'
+      config: {}

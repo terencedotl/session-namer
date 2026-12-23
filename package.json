@@ -29,11 +29,14 @@
     ]
   },
   "chord": {
-    "plugins": ["roam"]
+    "plugins": [
+      "roam"
+    ]
   },
   "files": [
     "src",
     "roam",
+    "dsh",
     "README.md",
     "README_zh.md",
     "CHANGELOG.md",
@@ -54,20 +57,35 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "build:dsh": "tsc -p tsconfig.dsh.json",
     "test": "node --test test/*.test.ts",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "prepack": "npm run build:dsh"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.2.0 <2.0.0",
     "@earendil-works/pi-roam": "^1.10.0"
   },
   "peerDependenciesMeta": {
-    "@earendil-works/pi-roam": { "optional": true }
+    "@earendil-works/pi-roam": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.6.0",
     "@earendil-works/pi-ai": "1.6.0",
     "@types/node": "^24.0.0",
     "typescript": "~5.9.3"
+  },
+  "main": "./dsh/dsh.js",
+  "exports": {
+    ".": "./dsh/dsh.js",
+    "./dsh": "./dsh/dsh.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./dsh/cordis.patch.yml"
+    }
   }
 }

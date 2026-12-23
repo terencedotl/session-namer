@@ -11,7 +11,7 @@ import { CONFIG_FILE } from "../src/config.ts";
 import { namingState, sessionDate, STATE_ENTRY } from "../src/naming.ts";
 import { fakeHost, HOST_IDS } from "./host-fixture.ts";
 
-for (const key of ["ORCA_STRUCTURED_SESSION", "ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE", "ORCA_PANE_KEY", "HC_TERMINAL_ID"]) delete process.env[key];
+for (const key of ["ORCA_STRUCTURED_SESSION", "ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE", "ORCA_PANE_KEY", "HC_TERMINAL_ID", "ORCA_BOT_TOOLS_TOKEN"]) delete process.env[key];
 
 async function setup(t: TestContext, config: Record<string, unknown> = {}, nameResponse?: () => string | ReturnType<typeof fauxAssistantMessage> | Promise<string | ReturnType<typeof fauxAssistantMessage>>) {
   const cwd = await mkdtemp(join(tmpdir(), "namer-sdk-")); const agentDir = join(cwd, "agent");
@@ -27,11 +27,13 @@ async function setup(t: TestContext, config: Record<string, unknown> = {}, nameR
   const faux = fauxProvider({ provider, models: [{ id: "fixture" }, { id: "naming" }], tokensPerSecond: Infinity });
   let namingCalls = 0;
   const namingModels: string[] = [];
-  const respond = async (context: { messages: Array<{ role: string; content: unknown }> }, _options: unknown, _state: unknown, model: { id: string }) => {
+  const namingOptions: Array<{ sessionId?: string; maxTokens?: number } | undefined> = [];
+  const respond = async (context: { messages: Array<{ role: string; content: unknown }> }, options: { sessionId?: string; maxTokens?: number } | undefined, _state: unknown, model: { id: string }) => {
     const text = JSON.stringify(context.messages);
     if (text.includes("为下面的 Pi 会话")) {
       namingCalls++;
       namingModels.push(model.id);
+      namingOptions.push(options);
       const response = nameResponse ? await nameResponse() : JSON.stringify({ icon: "🔧", task: "pi 插件", summary: `命名调整${namingCalls}` });
       return typeof response === "string" ? fauxAssistantMessage(response) : response;
     }
@@ -55,7 +57,7 @@ async function setup(t: TestContext, config: Record<string, unknown> = {}, nameR
     if (type === "warning") warnings.push(message);
   } });
   t.after(() => session.dispose());
-  return { session, warnings, namingCalls: () => namingCalls, namingModels, provider, errors, agentDir };
+  return { session, warnings, namingCalls: () => namingCalls, namingModels, namingOptions, provider, errors, agentDir };
 }
 
 test("real Pi SDK renames at 2/4/10 and keeps naming metadata out of conversation context", async t => {
@@ -200,10 +202,33 @@ test("failed naming leaves the old title intact and retries the outstanding chec
   assert.deepEqual(errors, []);
 });
 
+test("naming requests carry the current Pi session id and avoid small output caps", async t => {
+  const { session, namingCalls, namingOptions } = await setup(t, { renameAt: [1] });
+  await session.prompt("Start a task");
+  assert.equal(namingCalls(), 1);
+  assert.equal(namingOptions[0]?.sessionId, session.sessionManager.getSessionId());
+  assert.equal(namingOptions[0]?.maxTokens, 2048);
+});
+
 test("naming model failures use an English warning without exposing provider text", async t => {
   const { session, warnings } = await setup(t, { renameAt: [1], language: "zh-CN" }, () =>
     fauxAssistantMessage("", { stopReason: "error", errorMessage: "模拟服务错误" }));
   await session.prompt("检查命名警告");
   assert.deepEqual(warnings, ["The naming model request failed."]);
   assert.equal(session.sessionManager.getSessionName(), undefined);
+});
+
+test("a length-truncated naming response leaves the old title and retries later", async t => {
+  let truncated = true;
+  const { session, namingCalls, warnings } = await setup(t, { renameAt: [1] }, () => truncated
+    ? fauxAssistantMessage('{"icon":"🔧","task":"pi","summary":"截断', { stopReason: "length" })
+    : '{"icon":"🔧","task":"pi","summary":"恢复命名"}');
+  await session.prompt("开发插件");
+  assert.equal(namingCalls(), 1);
+  assert.equal(session.sessionManager.getSessionName(), undefined);
+  assert.deepEqual(warnings, ["The naming model request failed."]);
+  truncated = false;
+  await session.prompt("继续开发");
+  assert.equal(namingCalls(), 2);
+  assert.equal(session.sessionManager.getSessionName(), "🔧 pi | 恢复命名");
 });
