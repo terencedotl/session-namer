@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - Fix Pi naming requests on route-scoped providers such as OpenCode Go by sending the Pi session ID. Raise the naming output budget and treat length-truncated responses as retryable failures.
 - Add DeepSeek Harness (dsh) support for local Orca Chat and Orca Bot branch chats. Install the dsh bundle in the `acp` profile with `dsh plugin --profile acp add @terencel/session-namer`; completed DSH turns use the current session route through DSH's LLM service, persist checkpoints, protect manual labels, and recover untitled resumed sessions.
