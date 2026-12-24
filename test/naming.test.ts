@@ -103,7 +103,11 @@ test("extended formats support project, date, type, progress, and the topic alia
   assert.throws(() => renderName('{"type":"修复","task":"会话命名"}', config, context));
   assert.throws(() => renderName(response, config));
   const prompt = namingPrompt(config, []);
-  assert(prompt.includes('仅返回 JSON 对象：{"task":"pi 插件","type":"开发","progress":"待测试"}'));
+  assert(prompt.includes('仅返回一个 JSON 对象'));
+  assert(prompt.includes('JSON 对象必须包含这些字段：task、type、progress。'));
+  assert(!prompt.includes('pi 插件'));
+  assert(!prompt.includes('自动命名会话'));
+  assert(!prompt.includes('\"task\":'));
 });
 
 test("rounds count completed user prompts and ignore tool loops, errors and aborted runs", () => {
@@ -144,8 +148,16 @@ test("only the first and latest conversation messages are retained, with the req
 
 
 test("shared naming instructions distinguish separate model output from foreground tool parameters", () => {
-  assert(namingInstructions(DEFAULTS).includes("仅返回 JSON 对象"));
+  const output = namingInstructions(DEFAULTS);
+  assert(output.includes("仅返回一个 JSON 对象"));
+  assert(output.includes("JSON 对象必须包含这些字段：icon、task、summary。"));
+  assert(output.includes("禁止使用固定示例"));
+  assert(!output.includes("pi 插件"));
+  assert(!output.includes("自动命名会话"));
   const foreground = namingInstructions(DEFAULTS, "tool-fields");
-  assert(!foreground.includes("仅返回 JSON 对象"));
+  assert(!foreground.includes("仅返回一个 JSON 对象"));
   assert(foreground.includes("仅将其作为工具参数，不在最终答复中输出"));
+  const suggestion = namingInstructions(DEFAULTS, "title-suggestion");
+  assert(suggestion.includes("containing only these fields: icon, task, summary"));
+  assert(!suggestion.includes("pi 插件"));
 });

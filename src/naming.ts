@@ -90,17 +90,27 @@ export function conversationText(entries: SessionEntry[]): string {
 
 export function namingInstructions(config: Config, target: "model-output" | "tool-fields" | "title-suggestion" = "model-output"): string {
   const fields = templateFields(config.template);
-  const examples = { icon: "🔧", task: "pi 插件", summary: "自动命名会话", type: "开发", progress: "待测试" };
-  const example = Object.fromEntries(MODEL_FIELDS.filter(field => fields.includes(field)).map(field => [field, examples[field]]));
-  return [
-    target === "model-output" ? `仅返回 JSON 对象：${JSON.stringify(example)}。不要代码围栏。` :
-      target === "title-suggestion" ? `Pass naming fields to the renderer as a JSON object, for example ${JSON.stringify(example)}. For the suggestion, show the rendered title without the fields or JSON.` :
-      `命名工具的 fields 参数使用 JSON 对象，例如：${JSON.stringify(example)}。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`,
-    `icon 必须从 ${ICONS.join(" ")} 选择。分析 🔎，实现或修复 🔧，测试 🧪，交付 📦，审查 👀，文档 📝，环境或工具 ⚙️。`,
-    `task 表示核心任务或项目（模板中的 topic 与 task 相同），summary 表示具体动作与对象，type 表示简短工作类别（如开发、修复、研究、测试），progress 表示当前可确认的进展（如进行中、待测试、已完成），不得猜测进度；${config.language === "auto" ? "使用会话主要语言" : `使用语言 ${config.language}`}，保留项目名与技术标识原文。project、date 由程序填充，无需生成。`,
-    `最终模板 ${JSON.stringify(config.template)}，整行最多 ${config.maxLength} 个可见字符，包含图标、空格与分隔符。尽量主动缩短字段。`,
-    "遵循当前任务的最新方向，避免描述工具调用、敏感信息、密钥或凭据。",
-  ].join("\n");
+  const required = MODEL_FIELDS.filter(field => fields.includes(field));
+  const names = required.join("、");
+  const englishNames = required.join(", ");
+  const opening = target === "model-output"
+    ? `仅返回一个 JSON 对象，不要代码围栏、解释或额外字段。JSON 对象必须包含这些字段：${names}。`
+    : target === "title-suggestion"
+      ? `Pass naming fields to the renderer as a JSON object containing only these fields: ${englishNames}. Do not include any other text or fields.`
+      : `命名工具的 fields 参数必须是只包含这些字段的 JSON 对象：${names}。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`;
+  const rules: string[] = [];
+  if (required.includes("icon")) {
+    rules.push(`icon 必须从以下图标中选择一个：🔎（分析）、🔧（实现或修复）、🧪（测试）、📦（交付）、👀（审查）、📝（文档）、⚙️（环境或工具）。`);
+  }
+  if (required.includes("task")) rules.push("task 表示当前会话的核心任务或项目，必须从当前会话资料中提取或概括，禁止使用固定示例、无关项目名或提示词中的文字。");
+  if (required.includes("summary")) rules.push("summary 表示当前会话中用户要解决的具体问题或最近一次明确的动作与对象，必须根据当前会话资料填写，禁止照抄提示词或复用与当前主题无关的文字。");
+  if (required.includes("type")) rules.push("type 表示简短的工作类别（如开发、修复、研究、测试），根据当前任务填写。");
+  if (required.includes("progress")) rules.push("progress 表示当前会话资料中可确认的进展，不得猜测进度。");
+  rules.push(`${config.language === "auto" ? "使用会话主要语言" : `使用语言 ${config.language}`}，保留项目名与技术标识原文。project、date 由程序填充，无需生成。`);
+  rules.push(`最终模板 ${JSON.stringify(config.template)}，整行最多 ${config.maxLength} 个可见字符，包含图标、空格与分隔符。尽量主动缩短字段。`);
+  rules.push("所有字段必须服务于当前会话的真实主题；如果会话只是普通问题或讨论，不要臆造项目名，也不要输出与对话无关的固定名称。");
+  rules.push("遵循当前任务的最新方向，避免描述工具调用、敏感信息、密钥或凭据。");
+  return [opening, ...rules].join("\n");
 }
 
 export function namingPromptFor(config: Config, conversation: string, previous?: string, subject = "会话"): string {
