@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Remove copyable task and summary examples from shared naming prompts so models cannot reuse placeholder names. Require task and summary fields to reflect the current conversation.
+
 ## 0.9.0
 
 - Fix Pi naming requests on route-scoped providers such as OpenCode Go by sending the Pi session ID. Raise the naming output budget and treat length-truncated responses as retryable failures.

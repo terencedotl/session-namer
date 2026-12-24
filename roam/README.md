@@ -16,9 +16,9 @@ If the running Pi reports that npm is unavailable, download the public npm packa
 
 ```sh
 roam_runtime='/Applications/Pi Roam.app/Contents/Resources/runtime'
-plugin_dir="$HOME/.local/share/session-namer/0.9.0"
+plugin_dir="$HOME/.local/share/session-namer/0.9.1"
 mkdir -p "$plugin_dir"
-archive=$(npm pack --silent --pack-destination "$plugin_dir" @terencel/session-namer@0.9.0)
+archive=$(npm pack --silent --pack-destination "$plugin_dir" @terencel/session-namer@0.9.1)
 tar -xzf "$plugin_dir/$archive" -C "$plugin_dir"
 "$roam_runtime/node/bin/node" \
   "$roam_runtime/pi-roam/node_modules/@earendil-works/pi-roam/dist/pi-roam.js" \
