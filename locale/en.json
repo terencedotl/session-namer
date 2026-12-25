@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session Namer",
+    "description": "Automatically sets or suggests session titles at configurable turn checkpoints using templates and the conversation model, while protecting manual titles.",
+    "detail": "docs/DETAIL.md"
+  }
+}

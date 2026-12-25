@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session Namer",
+    "description": "在可配置的回合检查点按模板和会话模型自动设置或建议会话标题，并保护手动标题。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

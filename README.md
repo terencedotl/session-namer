@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-[v0.9.1 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.1) · [Changelog](CHANGELOG.md)
+[v0.9.2 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.2) · [Changelog](CHANGELOG.md)
 
 Automatic session naming for Pi, Pi Roam, Codex, DeepSeek Harness (dsh), and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
@@ -149,6 +149,7 @@ See [platform behavior, privacy, and safeguards](docs/platform-behavior.md) for 
 
 ## Documentation
 
+- [DeepSeek Harness plugin guide](docs/DETAIL.md)
 - [Configuration reference](docs/configuration.md)
 - [Platform behavior, privacy, and safeguards](docs/platform-behavior.md)
 - [Development and testing](docs/development.md)

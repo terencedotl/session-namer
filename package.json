@@ -1,6 +1,6 @@
 {
   "name": "@terencel/session-namer",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Session title automation and suggestions for Pi, Pi Roam, Codex, DeepSeek Harness, Claude Code and Antigravity.",
   "license": "MIT",
   "repository": {
@@ -9,7 +9,8 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
   },
   "keywords": [
     "pi-package",
@@ -21,7 +22,9 @@
     "codex-plugin",
     "claude-code",
     "claude-plugin",
-    "antigravity-plugin"
+    "antigravity-plugin",
+    "dsh-plugin",
+    "deepseek-harness"
   ],
   "pi": {
     "extensions": [
@@ -37,12 +40,15 @@
     "src",
     "roam",
     "dsh",
+    "locale",
     "README.md",
     "README_zh.md",
     "CHANGELOG.md",
     "docs/configuration.md",
     "docs/platform-behavior.md",
     "docs/development.md",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
     ".codex-plugin",
     "hooks",
     "skills",
@@ -81,6 +87,7 @@
   "exports": {
     ".": "./dsh/dsh.js",
     "./dsh": "./dsh/dsh.js",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "dsh": {

@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[npm v0.9.1](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.1) · [变更记录](CHANGELOG.md)
+[npm v0.9.2](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.2) · [变更记录](CHANGELOG.md)
 
 面向 Pi、Pi Roam、Codex、DeepSeek Harness（dsh）和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
@@ -149,6 +149,7 @@ Pi 可运行 `/session-namer config` 或 `/session-namer config project` 编辑�
 
 ## 文档
 
+- [DeepSeek Harness 插件使用指南](docs/DETAIL.zh.md)
 - [配置参考](docs/configuration.md)
 - [平台行为、隐私与保护规则](docs/platform-behavior.md)
 - [开发与测试](docs/development.md)

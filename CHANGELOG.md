@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Add DeepSeek Harness plugin display metadata in English and Chinese, declare the supported DSH range in `engines.dsh`, and include a user-facing plugin detail guide in the package.
+
 ## 0.9.1
 
 - Remove copyable task and summary examples from shared naming prompts so models cannot reuse placeholder names. Require task and summary fields to reflect the current conversation.
