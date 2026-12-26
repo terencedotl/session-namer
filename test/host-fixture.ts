@@ -12,7 +12,7 @@ export const HOST_IDS = {
   workspace: "project::/tmp/project",
 };
 
-interface Fixture { agent?: "codex" | "pi" | "dsh"; chat?: string; tab?: string; runtimeTitle?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
+interface Fixture { agent?: "codex" | "pi" | "dsh" | "antigravity"; chat?: string; tab?: string; runtimeTitle?: string; pane?: string; split?: boolean; wrongTarget?: boolean;
   bot?: { title: string | null; home?: boolean; self?: boolean; closed?: boolean; ambiguous?: boolean; unavailable?: boolean; unconfirmed?: boolean };
   fail?: boolean; herdr?: string; calls?: number; }
 

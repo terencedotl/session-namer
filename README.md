@@ -71,6 +71,7 @@ Load Session Namer in the Codex or Pi profile used by the host. Host labels use 
 - **Orca:** Supports local Chat tabs and local Terminal tabs or split panes with the Orca CLI available. Verified with Orca 1.4.315. Codex Chat can name its tab without `set_thread_title`.
 - **Orca Bot:** Names local branch chats when Orca identifies the current tab. Home and custom labels are protected. This requires `bot chats` to return per-chat title metadata.
 - **DeepSeek Harness in Orca:** The dsh bundle supports local Orca Chat and Orca Bot branch chats through the Orca CLI. Verified with Orca 1.4.316 and DSH 0.3.0-rc.4. DSH subagents and side/rewind children are left alone.
+- **Antigravity in Orca:** The Antigravity plugin writes confirmed labels to local Orca Chat tabs and Orca Bot branch chats through the Orca CLI. Standalone Antigravity keeps title suggestions.
 - **Herdr:** Supports local, single-terminal tabs in the running Herdr desktop with `hc` and `herdr-app` on `PATH`. Verified with Herdr 0.1.21 and core 0.1.23. Launch Codex with `codex --no-daemon` inside Herdr.
 
 An untitled Orca Bot branch can recover from a legacy manual flag after its Codex runtime loads the updated hooks. Closing and reopening the tab can reuse the running agent.
@@ -90,7 +91,7 @@ Alternatively, run `/plugin install session-namer --marketplace terencedotl/sess
 
 ### Antigravity
 
-Install from a checkout of Session Namer. Tested with Antigravity CLI 1.5.25.
+Install from a checkout of Session Namer. Tested with Antigravity CLI 1.5.25 and 1.6.4.
 
 ```sh
 agy plugin validate --strict .
@@ -98,7 +99,10 @@ agy plugin install "$PWD"
 agy plugin list
 ```
 
-Start a new conversation. At a configured checkpoint, Session Namer asks the agent to include a title suggestion after its response. Approve the local title tool if prompted. Apply the title with `/rename <title>` in the interactive CLI or edit the conversation title in the Antigravity app.
+Start a new conversation. At a configured checkpoint, Session Namer asks the agent to generate title fields with its local MCP `suggest_title` tool:
+
+- In local Orca Chat and Orca Bot branch chats where the Orca CLI is available, the tool writes and confirms the chat label automatically. Manual labels are protected.
+- In standalone Antigravity, the tool returns a title suggestion. Apply it with `/rename <title>` in the interactive CLI or edit the conversation title in the Antigravity app.
 
 ## Quick configuration
 
@@ -143,7 +147,7 @@ See the [configuration reference](docs/configuration.md) for the full defaults, 
 - **Codex:** Uses a supported host label in Orca or Herdr and the native title tool in standalone clients. Unconfirmed writes do not block task completion. Some direct title changes made through client interfaces are indistinguishable from default labels.
 - **DeepSeek Harness (dsh):** Uses the Orca CLI for local Orca Chat and Bot branch labels. The naming request sends selected conversation text to the current route and incurs additional model usage; checkpoints are written only after the host confirms the label.
 - **Claude Code:** Uses the local SDK for title metadata. Immediate terminal-title display depends on the client.
-- **Antigravity:** The client requires you to apply suggestions in its title editor.
+- **Antigravity:** Uses the current conversation model and a local MCP title tool. Supported Orca Chat and Orca Bot windows are renamed automatically after confirmation; standalone Antigravity requires applying the suggestion in its title editor.
 
 See [platform behavior, privacy, and safeguards](docs/platform-behavior.md) for details, manual-title protection, retry behavior, and troubleshooting.
 

@@ -8,6 +8,10 @@ import { basename, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { handleAntigravityHook, handleAntigravityMcp, renderAntigravitySuggestion } from "../src/antigravity.ts";
 import { CONFIG_FILE } from "../src/config.ts";
+import { fakeHost, HOST_IDS } from "./host-fixture.ts";
+
+for (const key of ["ORCA_STRUCTURED_SESSION", "ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE", "ORCA_PANE_KEY",
+  "ORCA_WORKTREE_ID", "ORCA_CLI_BIN_DIR", "ORCA_CLI_COMMAND", "ORCA_BOT_TOOLS_TOKEN", "HC_TERMINAL_ID"]) delete process.env[key];
 
 async function fixture(t: TestContext) {
   const directory = await mkdtemp(join(tmpdir(), "session-namer-agy-"));
@@ -88,4 +92,32 @@ test("the packaged Antigravity MCP server discovers and handles the scoped title
   const call = request(3, "tools/call", { name: "suggest_title", arguments: args });
   assert.deepEqual(handleAntigravityMcp(call, directory)?.result, { content: [{ type: "text", text: "🔧 Agy | MCP" }] });
   assert.equal((handleAntigravityMcp(call, directory)?.result as { isError?: boolean }).isError, true);
+});
+
+test("Antigravity writes confirmed titles to Orca Chat and protects manual labels", { skip: process.platform === "win32" }, async t => {
+  const host = await fakeHost(t, { agent: "antigravity", chat: "Antigravity Chat" }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  const { directory, submit, suggestion } = await fixture(t);
+  await writeFile(join(directory, "config.json"), JSON.stringify({ renameAt: [1], renameEvery: 2 }));
+  const first = { ...suggestion(await submit(1)), fields: { icon: "🔎", task: "Orca", summary: "First title" } };
+  assert.equal(renderAntigravitySuggestion(first, directory), "🔎 Orca | First title");
+  assert.equal(host.read().chat, "🔎 Orca | First title");
+
+  host.write({ ...host.read(), chat: "Manual label" });
+  assert.deepEqual(await submit(4), {});
+  assert.equal(host.read().chat, "Manual label");
+  assert.throws(() => renderAntigravitySuggestion(first, directory), /checkpoint/);
+  assert.equal(host.read().chat, "Manual label");
+});
+
+test("Antigravity writes confirmed titles to Orca Bot branch chats", { skip: process.platform === "win32" }, async t => {
+  const host = await fakeHost(t, { agent: "antigravity", bot: { title: null } }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  const { directory, submit, suggestion } = await fixture(t);
+  await writeFile(join(directory, "config.json"), JSON.stringify({ renameAt: [1] }));
+  const input = { ...suggestion(await submit(1)), fields: { icon: "🔧", task: "Bot", summary: "Branch title" } };
+  assert.equal(renderAntigravitySuggestion(input, directory), "🔧 Bot | Branch title");
+  assert.equal(host.read().bot?.title, "🔧 Bot | Branch title");
 });

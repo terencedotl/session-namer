@@ -32,16 +32,16 @@ Checkpoint state is stored per hashed DSH session identifier under `<DSH_HOME>/t
 
 ## Orca and Herdr host labels
 
-The plugin detects a supported local host from the identifiers injected into the current agent process. Install or load a build with host support in the Codex or Pi profile used by the host, or add the dsh bundle to the DSH `acp` profile for DeepSeek Harness Orca chats. For Codex, enable and trust the plugin's lifecycle hooks and allow the local naming command if prompted. In Herdr, launch Codex with `codex --no-daemon` so its execution tools inherit the terminal identity. A supported host needs no additional naming configuration.
+The plugin detects a supported local host from the identifiers injected into the current agent process. Install or load a build with host support in the Codex or Pi profile used by the host, add the dsh bundle to the DSH `acp` profile for DeepSeek Harness Orca chats, or install the Antigravity plugin for Antigravity Orca chats. For Codex, enable and trust the plugin's lifecycle hooks and allow the local naming command if prompted. In Herdr, launch Codex with `codex --no-daemon` so its execution tools inherit the terminal identity. A supported host needs no additional naming configuration.
 
 | Surface | Title written | Requirements |
 | --- | --- | --- |
-| Orca Chat | The current native Chat tab, including its label in Orca's sidebar | Orca CLI with `agent show` and `chat rename`, verified in Orca 1.4.315; works with Pi, Codex, and dsh agents |
-| Orca Bot | The current branch chat tab | Orca CLI with caller-scoped `bot chats` title metadata; works with Pi, Codex, and dsh agents |
+| Orca Chat | The current native Chat tab, including its label in Orca's sidebar | Orca CLI with `agent show` and `chat rename`, verified in Orca 1.4.315; works with Pi, Codex, dsh, and Antigravity agents |
+| Orca Bot | The current branch chat tab | Orca CLI with caller-scoped `bot chats` title metadata; works with Pi, Codex, dsh, and Antigravity agents |
 | Orca Terminal | The current single-pane tab, or just its pane in a split tab | Orca CLI with terminal metadata, visual layouts, and title commands, verified in Orca 1.4.315; dsh terminal support is unverified |
 | Herdr | The current single-terminal tab | Running Herdr desktop with `herdr-app` and `hc` on `PATH`, verified in Herdr 0.1.21 with core 0.1.23 |
 
-Codex updates managed labels through the host CLI without calling `set_thread_title`. A managed terminal label is separate from Codex's native thread name. Pi and dsh set their session labels after the host confirms the name. All reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
+Codex updates managed labels through the host CLI without calling `set_thread_title`. A managed terminal label is separate from Codex's native thread name. Pi and dsh set their session labels after the host confirms the name; Antigravity applies confirmed labels from its MCP tool. All reuse the configured template and checkpoints. Standalone sessions keep their native naming behavior. Remote hosts and Herdr tabs shared by multiple terminals are outside the supported scope. Unverified identifiers and missing host commands leave the label untouched.
 
 For Orca Bot chats, `agent show` verifies the current local chat identity. Orca can report the Bot name there even when the chat has its own title. Session Namer uses only the matched current row's identity and title metadata from `bot chats` and reads it back after a write. It leaves Home and custom titles alone. It does not use or store conversation previews in the listing. If a legacy Codex naming record is marked manual with no successful or native naming receipt, the current branch can recover on a later input only when Orca confirms its title is empty. This recovery does not change any other session's record.
 
@@ -53,18 +53,19 @@ Each `UserPromptSubmit` is counted as a turn. At a checkpoint, the current conve
 
 Plugin data contains only turn counts, schedules, hashed session/title identifiers, and unresolved checkpoints, not conversation contents. The SDK is used solely for local title metadata and does not make additional model requests. Titles written through the SDK are available in session metadata and the resume list; immediate terminal-title display depends on the Claude Code client.
 
-## Antigravity title suggestions
+## Antigravity title suggestions and Orca host writes
 
 Antigravity counts the first model invocation of each observed user turn. Additional tool invocations and nested conversations do not advance the schedule. The current model uses the conversation to generate title fields, and a local MCP tool validates them and renders the title. The plugin records a checkpoint when rendering succeeds. If it fails or permission is denied, a later turn can retry.
 
-Apply a suggestion with `/rename <title>` in the interactive CLI or with the conversation title editor in the app. In the CLI, print mode can generate suggestions. Its `/rename` command requires the interactive session.
+When the plugin detects a supported local Orca Chat or Orca Bot chat through the injected Orca environment and CLI, the MCP tool writes the rendered title with `orca chat rename`, reads back the confirmed chat label, and stores the hashed host ownership record. Manual labels are skipped before the naming instruction and protected again at the write. An unconfirmed host write raises a tool error and leaves the checkpoint pending. Otherwise the tool returns the title, and standalone Antigravity users apply it with `/rename <title>` in the interactive CLI or with the conversation title editor in the app. In the CLI, print mode can generate suggestions; its `/rename` command requires the interactive session.
 
-The plugin stores turn counts, hashed conversation identifiers, and checkpoint state under `~/.gemini/config/session-namer/`. It does not read transcripts or modify Antigravity's conversation storage. It uses the current conversation model without a separate model request.
+The plugin stores turn counts, hashed conversation identifiers, checkpoint state, and hashed host ownership under `~/.gemini/config/session-namer/`. It does not read transcripts or modify Antigravity's conversation storage. It uses the current conversation model without a separate model request.
 
 ## Troubleshooting
 
 - **Pi naming unavailable with OpenCode Go:** The naming request must carry the Pi session ID so OpenCode Go receives `x-opencode-session`. Update to a build with this fix; a warm Pi Chat process loads extensions only at start, so reopen or restart it after updating.
 - **DSH naming unavailable:** Check that `dsh --profile acp --dump-config` lists the `terencel-session-namer` row and that the Orca CLI has `agent show`, `bot chats`, and `chat rename` available. DSH loads profile plugins at process start; reopen the chat or restart its DSH provider after installing or updating the bundle. Existing completed turns are reconsidered when the new process creates or resumes the session.
+- **Antigravity naming unavailable in Orca:** Check that `agy plugin list` shows `session-namer` enabled with its `titles` MCP server and `session-namer` hooks, that `~/.gemini/config/session-namer/config.json` contains a due checkpoint, and that the Orca CLI is available. Restart or reopen the Antigravity chat after installing or updating the plugin so a new Antigravity process loads it.
 - **Codex naming unavailable:** Check that all four Session Namer hooks are enabled and trusted in `/hooks`. Standalone clients need the native title tool. Orca and Herdr need the local CLI and a verified current host identity.
 - **Codex MCP transport error:** If `set_thread_title` reports an HTTP transport failure, the native connection may be unavailable. Session Namer does not repair that connection; the task can finish normally and a later prompt can retry the checkpoint.
 - **A manual title is being overwritten:** Disable automatic naming with `enabled: false` in the [configuration](configuration.md). Multiple naming plugins must not be enabled for the same session.

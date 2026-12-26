@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add automatic Orca Chat and Orca Bot branch title writes to the Antigravity plugin when the Orca CLI is available. Confirm the host label, persist hashed ownership, protect manual labels, and keep title suggestions for standalone Antigravity.
+
 ## 0.9.2
 
 - Add DeepSeek Harness plugin display metadata in English and Chinese, declare the supported DSH range in `engines.dsh`, and include a user-facing plugin detail guide in the package.

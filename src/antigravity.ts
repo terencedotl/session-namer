@@ -7,6 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { CONFIG_FILE, parseConfig, readConfig, type Config } from "./config.ts";
 import manifest from "../.antigravity-plugin/plugin.json" with { type: "json" };
+import { canRenameHost, hostBinding, PROTECTED_TITLE, renameHost, type OwnedTitle } from "./host.ts";
 import { dueCheckpoints, namingInstructions, renderName, sessionDate } from "./naming.ts";
 
 const TITLE_TOOL = "suggest_title";
@@ -27,6 +28,7 @@ interface State {
   date: string;
   suggestedAt: number[];
   pending?: PendingSuggestion;
+  hostTitle?: OwnedTitle;
 }
 
 function isId(value: unknown): value is string {
@@ -77,6 +79,8 @@ export async function handleAntigravityHook(payload: Record<string, unknown>, di
     const checkpoints = dueCheckpoints(config, state.count, { renamedAt: state.suggestedAt });
     if (!config.enabled || !checkpoints.length) return {};
 
+    const host = hostBinding();
+    if (host && !canRenameHost(host, "antigravity", state.hostTitle)) return {};
     const token = randomUUID();
     state.pending = { token, checkpoints, config, project: basename(cwd) || "." };
     const input = JSON.stringify({ conversationId, token, fields: {} });
@@ -85,7 +89,11 @@ export async function handleAntigravityHook(payload: Record<string, unknown>, di
       "Complete the user's request first. Skip the title suggestion if the user wants to keep a manual title or requires an exact response format. Use only the current conversation to generate naming fields.",
       namingInstructions(config, "title-suggestion"),
       `Call the Session Namer MCP tool ${TITLE_TOOL} with this input, replacing only fields: ${input}.`,
-      "If the tool succeeds, show its result as a single suggested title after answering the user. The user can apply the title with /rename in the interactive CLI or edit the conversation title in the app. If the request fails or is denied, finish the response normally.",
+      ...(host ? [
+        "The tool writes and confirms the current Orca host title. Do not repeat the title suggestion or mention automatic naming in your final answer. If the tool fails or is denied, finish the response normally without claiming the rename succeeded.",
+      ] : [
+        "If the tool succeeds, show its result as a single suggested title after answering the user. The user can apply the title with /rename in the interactive CLI or edit the conversation title in the app. If the request fails or is denied, finish the response normally.",
+      ]),
     ].join("\n");
     return { injectSteps: [{ systemMessage: { systemMessage: message } }] };
   });
@@ -100,6 +108,12 @@ export function renderAntigravitySuggestion(input: Record<string, unknown>, dire
     const pending = state.pending;
     if (pending?.token !== token) throw new Error("No matching title suggestion checkpoint.");
     const title = renderName(JSON.stringify(fields), pending.config, { project: pending.project, date: state.date });
+    const host = hostBinding();
+    if (host) {
+      const owned = renameHost(host, "antigravity", title, state.hostTitle);
+      if (!owned || owned === PROTECTED_TITLE) throw new Error("The Orca host title was not confirmed.");
+      state.hostTitle = owned;
+    }
     state.suggestedAt.push(...pending.checkpoints);
     state.pending = undefined;
     return title;
