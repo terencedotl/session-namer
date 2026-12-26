@@ -4,7 +4,7 @@ English | [简体中文](README_zh.md)
 
 [v0.9.2 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.2) · [Changelog](CHANGELOG.md)
 
-Automatic session naming for Pi, Pi Roam, Codex, DeepSeek Harness (dsh), and Claude Code, plus checkpoint-based title suggestions for Antigravity.
+Automatic session naming for Pi, Pi Roam, Codex, OpenCode, DeepSeek Harness (dsh), and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
 Example: `🔧 Dev | Auto-name`
 
@@ -64,6 +64,21 @@ For an existing Git marketplace installation, run `codex plugin marketplace upgr
 
 Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`, `PostToolUse`, `Stop`, and `Interrupt`. The plugin takes effect in new conversations. Configure it through the plugin, not through global `AGENTS.md`.
 
+If `/hooks` shows Session Namer hooks as modified after Codex updates the plugin cache, review and trust them again; Codex does not execute modified plugin hooks.
+
+### OpenCode
+
+Requires OpenCode 2.6.7 or a compatible 2.x release with server plugins. Install from a checkout of Session Namer by adding its directory to the `plugins` array in `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/session-namer"]
+}
+```
+
+The plugin is exposed as the package's `./server` export. It uses the current conversation model and requires `model: "inherit"`. At configured checkpoints, the current model calls the plugin's `session_namer_title` tool, which renders and confirms the native session title. OpenCode's built-in title generator is suppressed while Session Namer is enabled. Child sessions are ignored, and existing or in-progress manual titles are protected. Reload or restart OpenCode after changing the plugin path.
+
 ### Orca and Herdr
 
 Load Session Namer in the Codex or Pi profile used by the host. Host labels use the same template and schedule. For first-turn naming followed by every three turns, use `{"renameAt":[1],"renameEvery":3}` in the agent's Session Namer configuration.
@@ -80,7 +95,7 @@ See [host requirements and title protection](docs/platform-behavior.md#orca-and-
 
 ### Claude Code
 
-Requires a Claude Code client that supports plugins and lifecycle hooks; tested with Claude Code 2.1.332.
+Requires a Claude Code client that supports plugins and lifecycle hooks; tested with Claude Code 2.1.358.
 
 ```sh
 claude plugin marketplace add terencedotl/session-namer
@@ -123,11 +138,12 @@ For example, to rename every three counted turns instead, set:
 | --- | --- | --- |
 | Pi | `~/.pi/agent/terencel-session-namer.json` (or the directory specified by `PI_CODING_AGENT_DIR`) | `.pi/terencel-session-namer.json` (trusted projects only) |
 | Codex | `PLUGIN_DATA/config.json` (typically `~/.codex/plugins/data/session-namer-session-namer/config.json`) | `.codex/terencel-session-namer.json` |
+| OpenCode | `~/.config/opencode/terencel-session-namer.json` (or `$OPENCODE_CONFIG_DIR/terencel-session-namer.json`) | `.opencode/terencel-session-namer.json` |
 | Claude Code | `CLAUDE_PLUGIN_DATA/config.json` (typically `~/.claude/plugins/data/session-namer-session-namer/config.json`) | `.claude/terencel-session-namer.json` |
 | Antigravity | `~/.gemini/config/session-namer/config.json` | `.agents/terencel-session-namer.json` |
 | DeepSeek Harness (dsh) | `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`) | — |
 
-In Pi, use `/session-namer config` or `/session-namer config project` to edit settings, `/session-namer` to view status, and `/session-namer now` to rename manually (may overwrite a manual title). Edit the JSON directly in Antigravity. In Codex and Claude Code, edit the JSON files or ask the Session Namer skill to configure the plugin.
+In Pi, use `/session-namer config` or `/session-namer config project` to edit settings, `/session-namer` to view status, and `/session-namer now` to rename manually (may overwrite a manual title). Edit the JSON directly in OpenCode and Antigravity. In Codex and Claude Code, edit the JSON files or ask the Session Namer skill to configure the plugin.
 
 Project settings override matching global fields. To disable automatic naming, set `"enabled": false`.
 
@@ -139,12 +155,14 @@ See the [configuration reference](docs/configuration.md) for the full defaults, 
 | --- | --- | --- |
 | Pi | Completed user/assistant exchanges | Additional naming request; the current model or a configured model |
 | Codex | Distinct user-prompt turns observed by the plugin | Current conversation model; no separate model request |
+| OpenCode | Distinct admitted user-prompt events observed by the plugin | Current conversation model; no separate model request |
 | DeepSeek Harness (dsh) | Completed turns reported by DSH | Additional naming request through DSH's LLM service; the current session route or a configured model |
 | Claude Code | User-prompt events observed by the plugin | Current conversation model; no separate model request |
 | Antigravity | First model invocation for each observed user turn | Current conversation model; no separate model request |
 
 - **Pi:** Naming requests carry the Pi session ID to route-scoped providers such as OpenCode Go. Requests send a limited selection of conversation text to the chosen model. Text is not automatically anonymized; each request incurs additional model usage.
 - **Codex:** Uses a supported host label in Orca or Herdr and the native title tool in standalone clients. Unconfirmed writes do not block task completion. Some direct title changes made through client interfaces are indistinguishable from default labels.
+- **OpenCode:** At checkpoints, the current model calls a session-scoped tool that renders and confirms OpenCode's native session title. OpenCode's built-in title generator is skipped while Session Namer is enabled, and existing or manually changed titles are preserved. Request-scoped naming instructions are not persisted in conversation history.
 - **DeepSeek Harness (dsh):** Uses the Orca CLI for local Orca Chat and Bot branch labels. The naming request sends selected conversation text to the current route and incurs additional model usage; checkpoints are written only after the host confirms the label.
 - **Claude Code:** Uses the local SDK for title metadata. Immediate terminal-title display depends on the client.
 - **Antigravity:** Uses the current conversation model and a local MCP title tool. Supported Orca Chat and Orca Bot windows are renamed automatically after confirmation; standalone Antigravity requires applying the suggestion in its title editor.

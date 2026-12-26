@@ -2,7 +2,7 @@
 
 Session Namer sets or suggests session titles at configurable turn checkpoints. It renders titles from a template and, by default, uses the current conversation model. Manual titles are protected, and titles set outside the plugin are not overwritten.
 
-It supports Pi, Pi Roam, Codex, DeepSeek Harness (dsh), Claude Code, and Antigravity.
+It supports Pi, Pi Roam, Codex, OpenCode, DeepSeek Harness (dsh), Claude Code, and Antigravity.
 
 ## Install
 
@@ -40,6 +40,19 @@ codex plugin add session-namer@session-namer
 ```
 
 Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`, `PostToolUse`, `Stop`, and `Interrupt`.
+
+### OpenCode
+
+From a checkout of Session Namer, add its directory to `plugins` in `~/.config/opencode/opencode.json`, then reload or restart OpenCode:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/session-namer"]
+}
+```
+
+Session Namer uses the current conversation model at configured checkpoints, confirms the native session title through `session_namer_title`, suppresses OpenCode's built-in title generator while enabled, skips child sessions, and protects manual titles.
 
 ### Claude Code
 
@@ -105,4 +118,4 @@ For troubleshooting, run `dsh --profile acp --dump-config` and check that the `t
 
 ## Privacy and limits
 
-Naming makes an additional model request; the main model context does not receive naming material or responses. Session text is sent to the selected route and is not automatically anonymized. Manual title protection and retry behavior vary slightly by host; see the [platform behavior guide](https://github.com/terencedotl/session-namer/blob/main/docs/platform-behavior.md) and the [full README](https://github.com/terencedotl/session-namer#readme) for details.
+Turn and hashed checkpoint data stay in each host's plugin storage; raw conversation text is not saved by the plugin. Naming uses the current conversation model in Codex, Claude Code, OpenCode, and Antigravity. Pi and DeepSeek Harness make an additional model request using the selected model route; their naming model receives selected conversation text, which is not automatically anonymized, and naming material does not enter the main model context. Manual title protection and retry behavior vary slightly by host; see the [platform behavior guide](https://github.com/terencedotl/session-namer/blob/main/docs/platform-behavior.md) and the [full README](https://github.com/terencedotl/session-namer#readme) for details.

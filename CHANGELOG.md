@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add OpenCode server plugin support through the package's `./server` export. Configurable checkpoints use the current conversation model, a session-scoped tool renders and confirms the native title, OpenCode's built-in title generator is skipped while enabled, child sessions are ignored, and manual titles are protected. Verified with OpenCode 2.6.7.
 - Add automatic Orca Chat and Orca Bot branch title writes to the Antigravity plugin when the Orca CLI is available. Confirm the host label, persist hashed ownership, protect manual labels, and keep title suggestions for standalone Antigravity.
 
 ## 0.9.2

@@ -4,7 +4,7 @@
 
 [npm v0.9.2](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.2) · [变更记录](CHANGELOG.md)
 
-面向 Pi、Pi Roam、Codex、DeepSeek Harness（dsh）和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
+面向 Pi、Pi Roam、Codex、OpenCode、DeepSeek Harness（dsh）和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
 示例：`🔧 插件开发 | 自动命名会话`
 
@@ -64,6 +64,21 @@ codex plugin add session-namer@session-namer
 
 刷新或重启 Codex，在 `/hooks` 中审核并信任 `UserPromptSubmit`、`PostToolUse`、`Stop` 和 `Interrupt`。插件在新对话中生效。通过插件配置调整命名规则，无需修改全局 `AGENTS.md`。
 
+如果 Codex 更新插件缓存后 `/hooks` 将 Session Namer 的 Hook 标记为已修改，请重新审核并信任；Codex 不会执行状态为已修改的插件 Hook。
+
+### OpenCode
+
+要求 OpenCode 2.6.7 或兼容的 OpenCode 2.x 服务端插件版本。从 Session Namer 源码目录安装时，将目录路径加入 `~/.config/opencode/opencode.json` 的 `plugins` 数组：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/session-namer"]
+}
+```
+
+插件通过包的 `./server` 导出加载，沿用当前对话模型，`model` 需保持 `"inherit"`。到达配置检查点时，当前模型调用插件提供的 `session_namer_title` 工具；工具负责渲染标题、写入 OpenCode 原生会话标题并读回确认。启用 Session Namer 时会关闭 OpenCode 自带的标题生成，避免两者互相覆盖。子会话不会改名，已有标题及回合中手动设置的标题会得到保护。修改插件路径后需重载或重启 OpenCode。
+
 ### Orca 和 Herdr
 
 在宿主实际使用的 Codex 或 Pi 配置中加载 Session Namer。宿主标签沿用相同的模板及轮次设置。如需首轮命名，之后每三轮再命名，在对应的 Session Namer 配置中设置 `{"renameAt":[1],"renameEvery":3}`。
@@ -80,7 +95,7 @@ Orca Bot 的无标题支线可以在 Codex 运行时加载新版 Hook 后从旧�
 
 ### Claude Code
 
-要求支持插件和生命周期 Hook 的 Claude Code，已使用 Claude Code 2.1.332 验证。
+要求支持插件和生命周期 Hook 的 Claude Code，已使用 Claude Code 2.1.358 验证。
 
 ```sh
 claude plugin marketplace add terencedotl/session-namer
@@ -123,11 +138,12 @@ agy plugin list
 | --- | --- | --- |
 | Pi | `~/.pi/agent/terencel-session-namer.json`（设置 `PI_CODING_AGENT_DIR` 时使用该目录） | `.pi/terencel-session-namer.json`（仅受信任项目生效） |
 | Codex | `PLUGIN_DATA/config.json`（通常为 `~/.codex/plugins/data/session-namer-session-namer/config.json`） | `.codex/terencel-session-namer.json` |
+| OpenCode | `~/.config/opencode/terencel-session-namer.json`（或 `$OPENCODE_CONFIG_DIR/terencel-session-namer.json`） | `.opencode/terencel-session-namer.json` |
 | Claude Code | `CLAUDE_PLUGIN_DATA/config.json`（通常为 `~/.claude/plugins/data/session-namer-session-namer/config.json`） | `.claude/terencel-session-namer.json` |
 | Antigravity | `~/.gemini/config/session-namer/config.json` | `.agents/terencel-session-namer.json` |
 | DeepSeek Harness（dsh） | `~/.dsh/terencel-session-namer.json`（或 `$DSH_HOME/terencel-session-namer.json`） | — |
 
-Pi 可运行 `/session-namer config` 或 `/session-namer config project` 编辑配置，运行 `/session-namer` 查看状态，运行 `/session-namer now` 手动命名（允许覆盖手动名称）。Antigravity 可直接编辑 JSON 文件。Codex 和 Claude Code 可直接编辑 JSON 文件，或要求 Session Namer 技能配置插件。
+Pi 可运行 `/session-namer config` 或 `/session-namer config project` 编辑配置，运行 `/session-namer` 查看状态，运行 `/session-namer now` 手动命名（允许覆盖手动名称）。OpenCode 和 Antigravity 可直接编辑 JSON 文件。Codex 和 Claude Code 可直接编辑 JSON 文件，或要求 Session Namer 技能配置插件。
 
 项目配置覆盖全局同名字段。设置 `"enabled": false` 可停用自动命名。
 
@@ -139,12 +155,14 @@ Pi 可运行 `/session-namer config` 或 `/session-namer config project` 编辑�
 | --- | --- | --- |
 | Pi | 已完成的用户与助手对话轮次 | 额外命名请求，使用当前模型或指定模型 |
 | Codex | 插件观察到的唯一用户提示轮次 | 当前对话模型，无独立模型请求 |
+| OpenCode | 插件观察到的唯一用户提示事件 | 当前对话模型，无独立模型请求 |
 | DeepSeek Harness（dsh） | DSH 报告的已完成回合 | 通过 DSH 的 LLM 服务发起额外命名请求，使用当前会话路由或指定模型 |
 | Claude Code | 插件观察到的用户提示事件 | 当前对话模型，无独立模型请求 |
 | Antigravity | 每轮用户对话的首次模型调用 | 当前对话模型，无独立模型请求 |
 
 - **Pi：** 命名请求会携带 Pi 会话 ID，以供 OpenCode Go 等按会话路由的提供商使用。请求会将有限的对话文本发送给所选模型。文本未经自动脱敏，每次请求会额外消耗模型额度。
 - **Codex：** 在 Orca 或 Herdr 中更新受支持的宿主标签，在独立客户端中使用原生命名工具。未确认的写入不会阻塞任务结束。部分在客户端界面直接设置的名称无法与默认标签区分。
+- **OpenCode：** 到达检查点时，当前模型调用会话级工具，渲染并确认 OpenCode 原生会话标题。启用 Session Namer 时会跳过 OpenCode 自带标题生成，已有或手动修改的标题会保留。本次请求中的命名指令不会写入对话历史。
 - **DeepSeek Harness（dsh）：** 通过 Orca CLI 更新本地 Orca Chat 和 Bot 支线标签。命名请求会将选中的对话文本发送给当前路由并额外消耗模型额度；只有宿主确认标签写入后才记录检查点。
 - **Claude Code：** 使用本地 SDK 管理标题元数据；终端标题能否即时更新取决于客户端。
 - **Antigravity：** 使用当前对话模型和本地 MCP 标题工具。受支持的 Orca Chat 和 Orca Bot 窗口会在确认后自动更新标签；独立 Antigravity 仍需在标题编辑器中应用建议。

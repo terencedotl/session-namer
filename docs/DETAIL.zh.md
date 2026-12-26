@@ -2,7 +2,7 @@
 
 Session Namer 在可配置的回合检查点自动设置或建议会话标题。它使用模板渲染标题，默认沿用当前会话模型，并保护手动设置的标题，不会覆盖插件之外设置的名称。
 
-支持 Pi、Pi Roam、Codex、DeepSeek Harness（dsh）、Claude Code 和 Antigravity。
+支持 Pi、Pi Roam、Codex、OpenCode、DeepSeek Harness（dsh）、Claude Code 和 Antigravity。
 
 ## 安装
 
@@ -40,6 +40,19 @@ codex plugin add session-namer@session-namer
 ```
 
 刷新或重启 Codex，打开 `/hooks`，审核并信任 `UserPromptSubmit`、`PostToolUse`、`Stop` 和 `Interrupt`。
+
+### OpenCode
+
+在 Session Namer 的源码目录中，把该目录加入 `~/.config/opencode/opencode.json` 的 `plugins` 数组，然后重载或重启 OpenCode：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/session-namer"]
+}
+```
+
+Session Namer 在配置的检查点沿用当前对话模型，通过 `session_namer_title` 工具写入并确认 OpenCode 原生会话标题；启用时会跳过 OpenCode 自带的标题生成，忽略子会话并保护手动标题。
 
 ### Claude Code
 
@@ -105,4 +118,4 @@ DSH 的配置文件为 `~/.dsh/terencel-session-namer.json`（或 `$DSH_HOME/ter
 
 ## 隐私与限制
 
-命名会发起额外的模型请求；命名材料和模型响应不会进入主模型上下文。会话文本会发送到所选路由，且不会自动匿名化。手动标题保护与重试行为在不同宿主上略有差异，详见[平台行为说明](https://github.com/terencedotl/session-namer/blob/main/docs/platform-behavior.md)和[完整 README](https://github.com/terencedotl/session-namer/blob/main/README_zh.md)。
+轮次和哈希后的检查点数据保存在各宿主自己的插件存储中，插件不会保存原始对话文本。Codex、Claude Code、OpenCode 和 Antigravity 沿用当前对话模型命名。Pi 和 DeepSeek Harness 会使用所选模型路由发起额外的命名请求；命名模型会收到选中的对话文本，文本不会自动匿名化，命名材料不会进入主模型上下文。手动标题保护与重试行为在不同宿主上略有差异，详见[平台行为说明](https://github.com/terencedotl/session-namer/blob/main/docs/platform-behavior.md)和[完整 README](https://github.com/terencedotl/session-namer/blob/main/README_zh.md)。

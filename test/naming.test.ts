@@ -157,6 +157,9 @@ test("shared naming instructions distinguish separate model output from foregrou
   const foreground = namingInstructions(DEFAULTS, "tool-fields");
   assert(!foreground.includes("仅返回一个 JSON 对象"));
   assert(foreground.includes("仅将其作为工具参数，不在最终答复中输出"));
+  const argumentsTarget = namingInstructions(DEFAULTS, "tool-arguments");
+  assert(argumentsTarget.includes("参数对象必须是只包含这些字段的 JSON 对象"));
+  assert(argumentsTarget.includes("不要额外嵌套 fields 字段"));
   const suggestion = namingInstructions(DEFAULTS, "title-suggestion");
   assert(suggestion.includes("containing only these fields: icon, task, summary"));
   assert(!suggestion.includes("pi 插件"));
