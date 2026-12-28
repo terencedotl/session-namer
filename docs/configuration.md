@@ -106,7 +106,7 @@ If the package was installed as `@terencel/pi-session-namer`, remove that instal
 
 | Command | Behavior |
 | --- | --- |
-| `/session-namer` or `/session-namer status` | View effective configuration, completed turns, naming records, and manual-name protection status |
+| `/session-namer` or `/session-namer status` | View effective configuration, completed turns, pending checkpoints, Pi name protection, and host label status |
 | `/session-namer now` | Rename immediately after at least one completed turn; may overwrite a manual name |
 | `/session-namer on` | Enable automatic naming for the currently opened session |
 | `/session-namer off` | Disable automatic naming for the currently opened session |

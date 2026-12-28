@@ -172,7 +172,7 @@ export function instruction(state: State): string {
     "A Session Namer checkpoint is due now. Complete the user's request first, then call the session_namer_title tool exactly once before the final response, even if the existing title looks acceptable. Generate fresh naming fields from the current foreground conversation only. Skip for subagents, ephemeral tasks, or a user-defined title. Never inspect other tasks, session files, transcripts, or credentials, and never use a different model or an external service.",
     "The following constraints apply only to the title fields, not the main response:",
     namingInstructions(pending.config, "tool-arguments"),
-    `Call the ${TOOL_NAME} tool once with one arguments object containing only the generated fields. Do not wrap fields in another object, and do not include project or date.`,
+    `Pass only the generated fields to ${TOOL_NAME} in a single object. If Code Mode lists tools.${TOOL_NAME}, call it through execute. Do not nest the fields or include project or date.`,
     "The tool writes and confirms the title itself. Do not claim success unless the tool succeeds. If the tool is unavailable or fails, do not retry during this turn; finish the user's request normally and let a later prompt retry the checkpoint. Do not mention automatic naming in the final answer.",
   ].join("\n");
 }

@@ -10,7 +10,7 @@
   "type": "module",
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"
   },
   "keywords": [
     "pi-package",
@@ -71,7 +71,7 @@
     "prepack": "npm run build:dsh"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=1.2.0 <2.0.0",
+    "@earendil-works/pi-coding-agent": ">=1.1.0 <2.0.0",
     "@earendil-works/pi-roam": "^1.10.0"
   },
   "peerDependenciesMeta": {

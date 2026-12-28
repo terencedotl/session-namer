@@ -121,6 +121,83 @@ test("real Pi SDK mirrors checkpoint names to its Orca chat and preserves a manu
   assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, [1, 2]);
 });
 
+test("an Orca Bot branch can be named independently of an existing Pi name", { skip: process.platform === "win32" }, async t => {
+  const host = await fakeHost(t, { agent: "pi", chat: "Fixture Bot", bot: { title: null } }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  let turn = 0;
+  const { session, namingCalls } = await setup(t, { renameAt: [1], renameEvery: 2 },
+    () => JSON.stringify({ icon: "🧪", task: "Check", summary: `Round ${++turn}` }));
+  const piName = "🧪 Check | Round 1";
+  session.setSessionName(piName);
+  await session.prompt("Start the task");
+  assert.equal(host.read().bot?.title, piName);
+  assert.equal(namingCalls(), 1);
+  await session.prompt("Continue the task");
+  assert.equal(host.read().bot?.title, "🧪 Check | Round 2");
+  assert.equal(session.sessionManager.getSessionName(), piName);
+  assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, [1, 2]);
+  host.write({ ...host.read(), bot: { title: "User label" } });
+  await session.prompt("Review");
+  await session.prompt("Finish");
+  assert.equal(host.read().bot?.title, "User label");
+  assert.equal(namingCalls(), 2);
+});
+
+test("Pi status reports the current Bot branch and pending checkpoints without a naming request", { skip: process.platform === "win32" }, async t => {
+  const host = await fakeHost(t, { agent: "pi", chat: "Fixture Bot", bot: { title: "User label" } }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  const { session, namingCalls } = await setup(t, { renameAt: [1] });
+  await session.prompt("Check status");
+  let message = "";
+  session.extensionRunner.setUIContext({ ...session.extensionRunner.getUIContext(), notify(text) { message = text; } });
+  await session.prompt("/session-namer status");
+  assert.deepEqual(JSON.parse(message).host, { kind: "bot", status: "protected" });
+  assert.deepEqual(JSON.parse(message).due, [1]);
+  assert(!message.includes("User label") && !message.includes(HOST_IDS.chat));
+  host.write({ ...host.read(), bot: { title: null } });
+  await session.prompt("/session-namer status");
+  assert.deepEqual(JSON.parse(message).host, { kind: "bot", status: "ready" });
+  assert.equal(namingCalls(), 0);
+  assert.equal(host.read().calls, undefined);
+});
+
+test("an existing Pi name does not authorize other Orca targets", { skip: process.platform === "win32" }, async t => {
+  const host = await fakeHost(t, { agent: "pi", chat: "Pi Chat" }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat,
+  });
+  const { session, namingCalls } = await setup(t, { renameAt: [1] });
+  session.setSessionName("Personal name");
+  await session.prompt("Ordinary chat");
+  for (const flags of [{ home: true }, { ambiguous: true }, { unavailable: true }, { closed: true }]) {
+    host.write({ ...host.read(), bot: { title: null, ...flags } });
+    await session.prompt("Do not claim this label");
+  }
+  assert.equal(namingCalls(), 0);
+  assert.equal(host.read().calls, undefined);
+  assert.equal(session.sessionManager.getSessionName(), "Personal name");
+});
+
+test("Pi retries a Bot checkpoint if the branch cannot be confirmed before writing", { skip: process.platform === "win32" }, async t => {
+  const branch = { agent: "pi" as const, chat: "Pi Chat", bot: { title: null } };
+  const host = await fakeHost(t, branch, { ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat });
+  let loseIdentity = true;
+  const { session } = await setup(t, { renameAt: [1] }, () => {
+    if (loseIdentity) host.write({ agent: "pi", chat: "Pi Chat" });
+    return JSON.stringify({ icon: "🧪", task: "Branch", summary: "Confirmed" });
+  });
+  await session.prompt("Start");
+  assert.equal(host.read().calls, undefined);
+  assert.equal(session.sessionManager.getSessionName(), undefined);
+  assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, []);
+  loseIdentity = false;
+  host.write(branch);
+  await session.prompt("Continue");
+  assert.equal(host.read().bot?.title, "🧪 Branch | Confirmed");
+  assert.deepEqual(namingState(session.sessionManager.getBranch()).renamedAt, [1]);
+});
+
 test("an explicit naming model is used without silently falling back to the conversation model", async t => {
   const { session, namingCalls, namingModels, provider, agentDir } = await setup(t, { renameAt: [1] });
   await writeFile(join(agentDir, CONFIG_FILE), JSON.stringify({ renameAt: [1], model: `${provider}/missing` }));

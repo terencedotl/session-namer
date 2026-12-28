@@ -17,11 +17,11 @@
 
 ## 安装
 
-要求 Node.js 22.19.0 或以上。同一会话只启用一个自动命名插件。
+Session Namer 要求 Node.js 22.19.0 或以上，各宿主还需满足自身运行环境要求。为避免重复调用模型，同一会话建议只启用一个自动命名插件。
 
 ### Pi
 
-要求 Pi 1.2.0 至 1.x，已使用 SDK 1.2.0 和 1.6.0 验证。
+本地源码支持 Pi 1.1.0 至 1.x。要使用扩展的版本支持和独立的 Orca Bot 支线标签，请在源码目录运行 `pi install .`。如需安装已发布的 0.9.2 版，请在 Pi 1.2.0 至 1.x 使用下方 npm 命令。
 
 ```sh
 pi install npm:@terencel/session-namer
@@ -33,7 +33,7 @@ pi install npm:@terencel/session-namer
 
 ### Pi Roam
 
-将 Harness worker 插件安装到要启用它的 Pi，目标 Pi 需要正在运行。已通过 Pi Roam 1.10.0 验证。通过 npm 来源安装时，运行目标 Pi 的 Node 发行版需要包含 npm。若缺少 npm，可[下载正式 npm 包并从目录安装](roam/README.md#macos-app)。
+将 Harness worker 插件安装到要启用它的 Pi，目标 Pi 需要正在运行。支持从 Pi Roam 1.10.0 开始的 v1 worker API，本地安装测试已确认 1.11.0 和 1.12.0 能加载并启用插件。通过 npm 来源安装时，运行目标 Pi 的 Node 发行版需要包含 npm。若缺少 npm，可[下载正式 npm 包并从目录安装](roam/README.md#macos-app)。
 
 ```sh
 pi-roam --pi default plugin install npm:@terencel/session-namer
@@ -43,17 +43,19 @@ pi-roam --pi default plugin install npm:@terencel/session-namer
 
 ### DeepSeek Harness（dsh）
 
-要求 DeepSeek Harness 0.3.0-rc.4 或兼容版本，并通过 Orca CLI 写入标题。将 bundle 安装到 Orca 使用的 `acp` profile：
+本地源码支持从 0.3.0-rc.2 开始的 DeepSeek Harness 0.3.x 和从 0.4.0-rc.1 开始的 0.4.x。写入标题需要 Orca CLI。在源码目录中运行下方命令，将 bundle 安装到 Orca 使用的 `acp` profile。
 
 ```sh
-dsh plugin --profile acp add @terencel/session-namer
+dsh plugin --profile acp add "$PWD"
 ```
 
-本地源码目录安装时，将包名替换为目录路径。bundle 会添加 Host 插件，在用户回合完成后通过 DSH 的 LLM 服务沿用当前会话模型路由，命名本地 Orca Chat 和 Orca Bot 支线会话。DSH ACP 会关闭 DSH 自带的模型标题生成，Session Namer 单独写入 Orca 标签。配置文件位于 `~/.dsh/terencel-session-namer.json`（或 `$DSH_HOME/terencel-session-namer.json`）。已经启动的 DSH 会话需要重新打开或重启后才会加载新组件。
+已发布的 0.9.2 版要求 `>=0.3.0-rc.4 <0.4.0-0`。如需安装该版本，请运行 `dsh plugin --profile acp add @terencel/session-namer`。
+
+该 bundle 会添加 Host 插件，在用户回合完成后通过 DSH 的 LLM 服务沿用当前会话模型路由，命名本地 Orca Chat 和 Orca Bot 支线会话。DSH ACP 会关闭 DSH 自带的模型标题生成，Session Namer 单独写入 Orca 标签。配置文件位于 `~/.dsh/terencel-session-namer.json`（或 `$DSH_HOME/terencel-session-namer.json`）。已经启动的 DSH 会话需要重新打开或重启后才会加载新组件。
 
 ### Codex
 
-要求支持插件和生命周期 Hook 的 Codex 本地客户端。独立运行时还需支持当前任务原生命名工具。通过自定义 GitHub Marketplace 安装：
+要求支持插件和生命周期 Hook 的 Codex 本地客户端。Codex 0.179.0 和 0.180.0 均能识别全部四个 Hook。独立运行时还需支持当前任务原生命名工具。通过自定义 GitHub Marketplace 安装。
 
 ```sh
 codex plugin marketplace add terencedotl/session-namer --ref main
@@ -68,7 +70,7 @@ codex plugin add session-namer@session-namer
 
 ### OpenCode
 
-要求 OpenCode 2.6.7 或兼容的 OpenCode 2.x 服务端插件版本。从 Session Namer 源码目录安装时，将目录路径加入 `~/.config/opencode/opencode.json` 的 `plugins` 数组：
+OpenCode 2.5.0、2.6.6 和 2.6.7 均支持该服务端插件。请将 Session Namer 源码目录的路径加入 `~/.config/opencode/opencode.json` 的 `plugins` 数组。
 
 ```json
 {
@@ -89,13 +91,15 @@ codex plugin add session-namer@session-namer
 - **Orca 中的 Antigravity：** Antigravity 插件通过 Orca CLI 将确认后的标题写入本地 Orca Chat 和 Orca Bot 支线窗口；独立 Antigravity 继续保留标题建议模式。
 - **Herdr：** 支持运行中的 Herdr 桌面版里的本地单终端标签页，要求 `PATH` 中有 `hc` 和 `herdr-app`。已使用 Herdr 0.1.21 和 Core 0.1.23 验证。在 Herdr 内使用 `codex --no-daemon` 启动 Codex。
 
-Orca Bot 的无标题支线可以在 Codex 运行时加载新版 Hook 后从旧版误判中恢复。关闭再打开标签页可能复用正在运行的代理。
+在 Pi 中运行 `/session-namer status` 可以查看识别到的宿主和待处理的命名轮次。用户或其他扩展已设置的 Pi 名称会保留，Session Namer 可单独命名已确认身份的空白 Bot 支线。默认在第 2、4、10 轮触发。安装后请重新加载扩展，或重启 Bot 实际使用的 Pi 进程。重新打开标签页可能复用正在运行的代理。
+
+Orca Bot 的无标题支线可以在 Codex 运行时加载新版 Hook 后从旧版误判中恢复。
 
 详见[宿主要求和标题保护规则](docs/platform-behavior.md#orca-and-herdr-host-labels)。
 
 ### Claude Code
 
-要求支持插件和生命周期 Hook 的 Claude Code，已使用 Claude Code 2.1.358 验证。
+要求支持插件和生命周期 Hook 的 Claude Code。已在 2.1.332 和 2.1.358 中验证提示词 Hook 和 SDK 标题写入。
 
 ```sh
 claude plugin marketplace add terencedotl/session-namer

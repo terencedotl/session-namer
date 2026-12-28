@@ -96,7 +96,9 @@ export function namingInstructions(config, target = "model-output") {
         ? `仅返回一个 JSON 对象，不要代码围栏、解释或额外字段。JSON 对象必须包含这些字段：${names}。`
         : target === "title-suggestion"
             ? `Pass naming fields to the renderer as a JSON object containing only these fields: ${englishNames}. Do not include any other text or fields.`
-            : `命名工具的 fields 参数必须是只包含这些字段的 JSON 对象：${names}。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`;
+            : target === "tool-arguments"
+                ? `调用命名工具时，参数对象必须是只包含这些字段的 JSON 对象：${names}。不要额外嵌套 fields 字段。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`
+                : `命名工具的 fields 参数必须是只包含这些字段的 JSON 对象：${names}。仅将其作为工具参数，不在最终答复中输出字段、JSON 或标题。`;
     const rules = [];
     if (required.includes("icon")) {
         rules.push(`icon 必须从以下图标中选择一个：🔎（分析）、🔧（实现或修复）、🧪（测试）、📦（交付）、👀（审查）、📝（文档）、⚙️（环境或工具）。`);

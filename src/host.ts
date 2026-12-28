@@ -9,6 +9,7 @@ export interface OwnedTitle { target: string; title: string; }
 export const PROTECTED_TITLE = "protected";
 interface Label {
   target: string;
+  bot?: boolean;
   title?: string | null;
   defaultTitle?: string;
   write(name: string): boolean;
@@ -89,6 +90,7 @@ function chatLabel(id: string, agent: Agent): Label | undefined {
   if (!bot || (bot !== "ordinary" && bot.home) || (bot === "ordinary" && typeof place.title !== "string")) return;
   return {
     target: `orca-chat:${id}`,
+    bot: bot !== "ordinary",
     title: bot === "ordinary" ? place.title : bot.title,
     defaultTitle: bot === "ordinary" ? (agent === "codex" ? "Codex Chat" : agent === "pi" ? "Pi Chat" : agent === "dsh" ? "DeepSeek Harness Chat" : "Antigravity Chat") : undefined,
     write(name) {
@@ -196,14 +198,21 @@ function hasManualTitle(current: Label, previous?: OwnedTitle): boolean {
     !(previous?.target === digest(current.target) && previous.title === digest(current.title)));
 }
 
-export function canRenameHost(binding: Binding, agent: Agent, previous?: OwnedTitle): boolean {
+export function hostTitleStatus(binding: Binding, agent: Agent, previous?: OwnedTitle) {
   const current = label(binding, agent);
-  return Boolean(current && !hasManualTitle(current, previous));
+  return {
+    kind: current?.bot ? "bot" : binding.kind,
+    status: !current ? "unavailable" : hasManualTitle(current, previous) ? "protected" : "ready",
+  } as const;
 }
 
-export function renameHost(binding: Binding, agent: Agent, name: string, previous?: OwnedTitle): OwnedTitle | typeof PROTECTED_TITLE | undefined {
+export function canRenameHost(binding: Binding, agent: Agent, previous?: OwnedTitle): boolean {
+  return hostTitleStatus(binding, agent, previous).status === "ready";
+}
+
+export function renameHost(binding: Binding, agent: Agent, name: string, previous?: OwnedTitle, botOnly = false): OwnedTitle | typeof PROTECTED_TITLE | undefined {
   const current = label(binding, agent);
-  if (!current) return;
+  if (!current || (botOnly && !current.bot)) return;
   if (hasManualTitle(current, previous)) return PROTECTED_TITLE;
   if (current.title === name || current.write(name)) return { target: digest(current.target), title: digest(name) };
 }

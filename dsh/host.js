@@ -83,8 +83,9 @@ function chatLabel(id, agent) {
         return;
     return {
         target: `orca-chat:${id}`,
+        bot: bot !== "ordinary",
         title: bot === "ordinary" ? place.title : bot.title,
-        defaultTitle: bot === "ordinary" ? (agent === "codex" ? "Codex Chat" : agent === "pi" ? "Pi Chat" : "DeepSeek Harness Chat") : undefined,
+        defaultTitle: bot === "ordinary" ? (agent === "codex" ? "Codex Chat" : agent === "pi" ? "Pi Chat" : agent === "dsh" ? "DeepSeek Harness Chat" : "Antigravity Chat") : undefined,
         write(name) {
             const reply = orca(["chat", "rename", "--session", id, `--name=${name}`]);
             if (reply?.applied !== true || reply.name !== name)
@@ -185,13 +186,19 @@ function hasManualTitle(current, previous) {
     return Boolean(current.title && current.title !== current.defaultTitle &&
         !(previous?.target === digest(current.target) && previous.title === digest(current.title)));
 }
-export function canRenameHost(binding, agent, previous) {
+export function hostTitleStatus(binding, agent, previous) {
     const current = label(binding, agent);
-    return Boolean(current && !hasManualTitle(current, previous));
+    return {
+        kind: current?.bot ? "bot" : binding.kind,
+        status: !current ? "unavailable" : hasManualTitle(current, previous) ? "protected" : "ready",
+    };
 }
-export function renameHost(binding, agent, name, previous) {
+export function canRenameHost(binding, agent, previous) {
+    return hostTitleStatus(binding, agent, previous).status === "ready";
+}
+export function renameHost(binding, agent, name, previous, botOnly = false) {
     const current = label(binding, agent);
-    if (!current)
+    if (!current || (botOnly && !current.bot))
         return;
     if (hasManualTitle(current, previous))
         return PROTECTED_TITLE;

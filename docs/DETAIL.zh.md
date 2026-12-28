@@ -8,7 +8,7 @@ Session Namer 在可配置的回合检查点自动设置或建议会话标题。
 
 ### DeepSeek Harness（dsh）
 
-要求 DeepSeek Harness 0.3.0-rc.4 或兼容的 0.3.x 版本，并通过 Orca CLI 写入本地 Orca 标签。
+源码中的 bundle 支持从 0.3.0-rc.2 开始的 DSH 0.3.x 和从 0.4.0-rc.1 开始的 0.4.x。写入本地标签需要 Orca CLI。要安装本地版本，请在构建后的源码目录中运行 `dsh plugin --profile acp add "$PWD"`。npm 上的 0.9.2 版本声明范围为 `>=0.3.0-rc.4 <0.4.0-0`。下方命令用于安装该发布版。
 
 ```sh
 dsh plugin --profile acp add @terencel/session-namer

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support Pi 1.1.0 through 1.x, DSH 0.3.x from 0.3.0-rc.2, and DSH 0.4.x from 0.4.0-rc.1.
+- Name verified Orca Bot branches independently of existing Pi names. Show host label status and pending checkpoints in `/session-namer status`.
 - Add OpenCode server plugin support through the package's `./server` export. Configurable checkpoints use the current conversation model, a session-scoped tool renders and confirms the native title, OpenCode's built-in title generator is skipped while enabled, child sessions are ignored, and manual titles are protected. Verified with OpenCode 2.6.7.
 - Add automatic Orca Chat and Orca Bot branch title writes to the Antigravity plugin when the Orca CLI is available. Confirm the host label, persist hashed ownership, protect manual labels, and keep title suggestions for standalone Antigravity.
 

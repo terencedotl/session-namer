@@ -17,23 +17,23 @@ Example: `🔧 Dev | Auto-name`
 
 ## Installation
 
-Requires Node.js 22.19.0 or later. Enable only one automatic naming plugin per session.
+Session Namer requires Node.js 22.19.0 or later. Each host also has its own runtime requirements. To avoid duplicate model requests, enable one automatic naming plugin per session.
 
 ### Pi
 
-Requires Pi 1.2.0 through 1.x; tested with SDK versions 1.2.0 and 1.6.0.
+This checkout supports Pi 1.1.0 through 1.x. For the expanded version range and independent Orca Bot labels, run `pi install .` from this directory. To install the published 0.9.2 release on Pi 1.2.0 or later in the 1.x line, use the npm command below.
 
 ```sh
 pi install npm:@terencel/session-namer
 ```
 
-Run `/reload` in an existing session; new sessions load the plugin automatically.
+Run `/reload` in an existing session. New sessions load the plugin automatically.
 
 If migrating from the previous package `@terencel/pi-session-namer`, first run `pi remove npm:@terencel/pi-session-namer`. Existing settings and naming records remain compatible. Remove a local-path installation of the same plugin before installing the npm version.
 
 ### Pi Roam
 
-Install the Harness worker plugin in the running Pi where you want it enabled. Tested with Pi Roam 1.10.0. The running Pi's Node distribution needs npm for an npm source. If it lacks npm, use the [published-package folder installation](roam/README.md#macos-app).
+Install the Harness worker plugin in the running Pi where you want it enabled. Session Namer supports the Pi Roam v1 worker API from 1.10.0. Pi Roam 1.11.0 and 1.12.0 both loaded and enabled the local package. The running Pi's Node distribution needs npm for an npm source. If it lacks npm, use the [published-package folder installation](roam/README.md#macos-app).
 
 ```sh
 pi-roam --pi default plugin install npm:@terencel/session-namer
@@ -43,17 +43,19 @@ Use `--pi` to select a named Pi or `--dir` to select a Pi by its directory. The 
 
 ### DeepSeek Harness (dsh)
 
-Requires DeepSeek Harness 0.3.0-rc.4 or a compatible version and the Orca CLI for title writes. Install the bundle in the `acp` profile used by Orca:
+This checkout supports DeepSeek Harness 0.3.x from 0.3.0-rc.2 and 0.4.x from 0.4.0-rc.1. Title writes require the Orca CLI. From this directory, install the bundle in the `acp` profile used by Orca.
 
 ```sh
-dsh plugin --profile acp add @terencel/session-namer
+dsh plugin --profile acp add "$PWD"
 ```
 
-For a local checkout, pass its directory instead of the package name. The bundle adds a Host plugin that names Orca Chat and Orca Bot branch chats after completed turns, using the current session's model route from DSH's LLM service. DSH ACP disables model-generated DSH titles; Session Namer writes the Orca label separately. Configuration is read from `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`). Existing warm DSH chats keep their loaded composition until reopened or restarted.
+The published 0.9.2 package requires `>=0.3.0-rc.4 <0.4.0-0`. For that release, run `dsh plugin --profile acp add @terencel/session-namer`.
+
+The bundle adds a Host plugin that names Orca Chat and Orca Bot branch chats after completed turns, using the current session's model route from DSH's LLM service. DSH ACP disables model-generated DSH titles; Session Namer writes the Orca label separately. Configuration is read from `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`). Existing warm DSH chats keep their loaded composition until reopened or restarted.
 
 ### Codex
 
-Requires a local Codex client with plugins and lifecycle hooks. Standalone naming also requires the native current-task naming tool. Install from the custom GitHub marketplace:
+Use a local Codex client with plugins and lifecycle hooks. Codex 0.179.0 and 0.180.0 both discover all four hooks. Standalone naming also requires the native current-task naming tool. Install from the custom GitHub marketplace.
 
 ```sh
 codex plugin marketplace add terencedotl/session-namer --ref main
@@ -68,7 +70,7 @@ If `/hooks` shows Session Namer hooks as modified after Codex updates the plugin
 
 ### OpenCode
 
-Requires OpenCode 2.6.7 or a compatible 2.x release with server plugins. Install from a checkout of Session Namer by adding its directory to the `plugins` array in `~/.config/opencode/opencode.json`:
+OpenCode 2.5.0, 2.6.6, and 2.6.7 support the server plugin. Add the Session Namer checkout directory to the `plugins` array in `~/.config/opencode/opencode.json`.
 
 ```json
 {
@@ -89,13 +91,15 @@ Load Session Namer in the Codex or Pi profile used by the host. Host labels use 
 - **Antigravity in Orca:** The Antigravity plugin writes confirmed labels to local Orca Chat tabs and Orca Bot branch chats through the Orca CLI. Standalone Antigravity keeps title suggestions.
 - **Herdr:** Supports local, single-terminal tabs in the running Herdr desktop with `hc` and `herdr-app` on `PATH`. Verified with Herdr 0.1.21 and core 0.1.23. Launch Codex with `codex --no-daemon` inside Herdr.
 
-An untitled Orca Bot branch can recover from a legacy manual flag after its Codex runtime loads the updated hooks. Closing and reopening the tab can reuse the running agent.
+In Pi, `/session-namer status` shows the detected host and pending checkpoints. A Pi name set by a person or another extension stays intact while Session Namer names a verified, untitled Bot branch. The default checkpoints are turns 2, 4, and 10. After installation, reload the extension or restart the Pi process used by the Bot. Reopening a tab can reuse a running agent.
+
+An untitled Orca Bot branch can recover from a legacy manual flag after its Codex runtime loads the updated hooks.
 
 See [host requirements and title protection](docs/platform-behavior.md#orca-and-herdr-host-labels).
 
 ### Claude Code
 
-Requires a Claude Code client that supports plugins and lifecycle hooks; tested with Claude Code 2.1.358.
+Requires a Claude Code client with plugins and lifecycle hooks. The prompt hook and SDK title write work in 2.1.332 and 2.1.358.
 
 ```sh
 claude plugin marketplace add terencedotl/session-namer

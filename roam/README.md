@@ -2,7 +2,7 @@
 
 Names the current session after the first message and every three messages using the session's own agent and rename tool. Existing custom titles are protected.
 
-Install the npm package in a running Pi Roam 1.10.0 instance whose Node distribution includes npm:
+Use a running Pi Roam 1.x instance from 1.10.0 onward. Its Node distribution needs npm for this installation method.
 
 ```sh
 pi-roam --pi default plugin install npm:@terencel/session-namer

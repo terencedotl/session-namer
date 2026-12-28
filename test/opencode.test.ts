@@ -102,6 +102,7 @@ test("OpenCode schedules checkpoints, injects instructions, confirms native titl
   const injected = (firstContext.messages[0].content as Array<{ type: string; text: string }>)[0].text;
   assert.match(injected, /observed user prompt 1; rename checkpoint\(s\) 1/);
   assert.match(injected, /session_namer_title/);
+  assert.match(injected, /Code Mode.*tools\.session_namer_title.*execute/);
   assert.match(injected, /icon/);
   assert(!JSON.stringify(firstContext).includes("PRIVATE PROMPT"));
   assert(!JSON.stringify(f.state()).includes("PRIVATE PROMPT"));

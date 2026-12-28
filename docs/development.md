@@ -11,6 +11,22 @@ npm run check
 
 Pi SDK tests use simulated model responses to verify fixed and recurring checkpoints, templates, configuration overrides, manual-name protection, cancellation, invalid-response retries, session-id routing, length-truncated retries, and deduplication on reload. Additional tests cover turn counting, Unicode title length, and migration of existing configuration and naming records. Codex tests use actual hook commands with simulated lifecycle events and native naming-tool receipts to check checkpoints, deduplication, non-blocking failures, and configuration overrides. DeepSeek Harness tests exercise the DSH bundle plugin against simulated DSH sessions and the controlled Orca host fixture, including resumed sessions, subagent filtering, session routing, manual-title protection, and retry behavior. Host tests replace the Orca and Herdr executables with controlled fixtures to verify exact targeting, checkpoint confirmation, failure recovery, and protection of custom labels. Claude Code tests cover fixed and recurring checkpoints, shared templates, manual-title protection, invalid requests, and bounded recovery. OpenCode tests exercise plugin hooks and the title tool against a simulated server context, covering request-scoped instruction injection, native title suppression, title confirmation, manual-title protection, idle retry cleanup, child-session filtering, configuration precedence, and the package's `./server` export.
 
+## Host compatibility checks
+
+Use a separate profile for each client. The model responses in these checks come from local fixtures. Orca label tests use a controlled CLI that returns branch metadata and confirms writes.
+
+| Host | Verified behavior |
+| --- | --- |
+| Pi 1.1.0 through 1.12.0 | The SDK suite covers each minor line. CLI checks load the local package, send prompts, and read the pending and confirmed checkpoints. Pi 1.1.0 exposes the cancellation flag on settled runs. |
+| Pi Roam 1.11.0 and 1.12.0 | Both local servers load the worker, enable it by default and resolve the three required plugins. |
+| DSH 0.3.0-rc.2, 0.3.0-rc.4, 0.3.0-rc.5 and 0.4.0-rc.1 | Install the bundle without an exemption. Six ACP turns with first-turn and recurring naming produce two confirmed writes and preserve a manual branch label at turn six. |
+| Codex 0.179.0 and 0.180.0 | A local marketplace install exposes all four lifecycle hooks through the app server. Native title writes depend on the current client's naming tool. |
+| Claude Code 2.1.332 and 2.1.358 | The client runs the prompt hook. The naming script writes a temporary session title through the pinned Agent SDK and confirms the metadata. |
+| OpenCode 2.5.0, 2.6.6 and 2.6.7 | The local server loads the plugin. A scripted model invokes the title tool through Code Mode and the session list returns the expected title. |
+| Antigravity CLI 1.5.25 and 1.6.4 | Strict validation succeeds. Both clients install and enable the hooks, skill and MCP server. |
+
+To reproduce the Pi title conflict, load a title extension that sets the Pi name on turn one, then complete a second prompt in an untitled local Orca Bot branch. With the default schedule, the Pi name must stay unchanged and the branch must receive its own label. Set a custom label before the fourth turn. The next status check must report a protected host and a pending fourth checkpoint.
+
 ## Local development
 
 Run these commands from the repository root:
