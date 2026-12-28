@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-[v0.9.2 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.2) · [Changelog](CHANGELOG.md)
+[v0.10.0 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.0) · [Changelog](CHANGELOG.md)
 
 Automatic session naming for Pi, Pi Roam, Codex, OpenCode, DeepSeek Harness (dsh), and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
@@ -21,7 +21,7 @@ Session Namer requires Node.js 22.19.0 or later. Each host also has its own runt
 
 ### Pi
 
-This checkout supports Pi 1.1.0 through 1.x. For the expanded version range and independent Orca Bot labels, run `pi install .` from this directory. To install the published 0.9.2 release on Pi 1.2.0 or later in the 1.x line, use the npm command below.
+Supports Pi 1.1.0 through 1.x. For an Orca Bot, install the plugin in the Pi profile that the Bot uses.
 
 ```sh
 pi install npm:@terencel/session-namer
@@ -43,13 +43,13 @@ Use `--pi` to select a named Pi or `--dir` to select a Pi by its directory. The 
 
 ### DeepSeek Harness (dsh)
 
-This checkout supports DeepSeek Harness 0.3.x from 0.3.0-rc.2 and 0.4.x from 0.4.0-rc.1. Title writes require the Orca CLI. From this directory, install the bundle in the `acp` profile used by Orca.
+Supports DeepSeek Harness 0.3.x from 0.3.0-rc.2 and 0.4.x from 0.4.0-rc.1. Title writes require the Orca CLI. Install the bundle in the `acp` profile used by Orca.
 
 ```sh
-dsh plugin --profile acp add "$PWD"
+dsh plugin --profile acp add @terencel/session-namer
 ```
 
-The published 0.9.2 package requires `>=0.3.0-rc.4 <0.4.0-0`. For that release, run `dsh plugin --profile acp add @terencel/session-namer`.
+For local installation, replace the package name with the absolute path to the built plugin directory.
 
 The bundle adds a Host plugin that names Orca Chat and Orca Bot branch chats after completed turns, using the current session's model route from DSH's LLM service. DSH ACP disables model-generated DSH titles; Session Namer writes the Orca label separately. Configuration is read from `~/.dsh/terencel-session-namer.json` (or `$DSH_HOME/terencel-session-namer.json`). Existing warm DSH chats keep their loaded composition until reopened or restarted.
 

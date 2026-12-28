@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[npm v0.9.2](https://www.npmjs.com/package/@terencel/session-namer/v/0.9.2) · [变更记录](CHANGELOG.md)
+[npm v0.10.0](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.0) · [变更记录](CHANGELOG.md)
 
 面向 Pi、Pi Roam、Codex、OpenCode、DeepSeek Harness（dsh）和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
@@ -21,7 +21,7 @@ Session Namer 要求 Node.js 22.19.0 或以上，各宿主还需满足自身运�
 
 ### Pi
 
-本地源码支持 Pi 1.1.0 至 1.x。要使用扩展的版本支持和独立的 Orca Bot 支线标签，请在源码目录运行 `pi install .`。如需安装已发布的 0.9.2 版，请在 Pi 1.2.0 至 1.x 使用下方 npm 命令。
+支持 Pi 1.1.0 至 1.x。请在 Orca Bot 实际使用的 Pi 配置中安装。
 
 ```sh
 pi install npm:@terencel/session-namer
@@ -43,13 +43,13 @@ pi-roam --pi default plugin install npm:@terencel/session-namer
 
 ### DeepSeek Harness（dsh）
 
-本地源码支持从 0.3.0-rc.2 开始的 DeepSeek Harness 0.3.x 和从 0.4.0-rc.1 开始的 0.4.x。写入标题需要 Orca CLI。在源码目录中运行下方命令，将 bundle 安装到 Orca 使用的 `acp` profile。
+支持从 0.3.0-rc.2 开始的 DeepSeek Harness 0.3.x 和从 0.4.0-rc.1 开始的 0.4.x。写入标题需要 Orca CLI。请将插件安装到 Orca 使用的 `acp` 配置中。
 
 ```sh
-dsh plugin --profile acp add "$PWD"
+dsh plugin --profile acp add @terencel/session-namer
 ```
 
-已发布的 0.9.2 版要求 `>=0.3.0-rc.4 <0.4.0-0`。如需安装该版本，请运行 `dsh plugin --profile acp add @terencel/session-namer`。
+本地安装时，请将包名替换为已构建的插件目录的绝对路径。
 
 该 bundle 会添加 Host 插件，在用户回合完成后通过 DSH 的 LLM 服务沿用当前会话模型路由，命名本地 Orca Chat 和 Orca Bot 支线会话。DSH ACP 会关闭 DSH 自带的模型标题生成，Session Namer 单独写入 Orca 标签。配置文件位于 `~/.dsh/terencel-session-namer.json`（或 `$DSH_HOME/terencel-session-namer.json`）。已经启动的 DSH 会话需要重新打开或重启后才会加载新组件。
 

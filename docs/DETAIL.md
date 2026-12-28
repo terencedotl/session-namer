@@ -8,7 +8,7 @@ It supports Pi, Pi Roam, Codex, OpenCode, DeepSeek Harness (dsh), Claude Code, a
 
 ### DeepSeek Harness (dsh)
 
-The source bundle supports DSH 0.3.x from 0.3.0-rc.2 and 0.4.x from 0.4.0-rc.1. Local title writes require the Orca CLI. Run `dsh plugin --profile acp add "$PWD"` from the built checkout to install it. The npm 0.9.2 release declares `>=0.3.0-rc.4 <0.4.0-0`. Use the command below for that release.
+Supports DSH 0.3.x from 0.3.0-rc.2 and 0.4.x from 0.4.0-rc.1. Local title writes require the Orca CLI. To install from a local build, replace the package name below with the absolute path to the built plugin directory.
 
 ```sh
 dsh plugin --profile acp add @terencel/session-namer
