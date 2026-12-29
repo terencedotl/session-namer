@@ -41,6 +41,8 @@ codex plugin add session-namer@session-namer
 
 Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`, `PostToolUse`, `Stop`, and `Interrupt`.
 
+The Codex bundle has its own version. After the initial review, updates outside `codex/` preserve approvals. Changes to the installed bundle require another review.
+
 ### OpenCode
 
 From a checkout of Session Namer, add its directory to `plugins` in `~/.config/opencode/opencode.json`, then reload or restart OpenCode:

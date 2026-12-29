@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-[v0.10.0 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.0) · [Changelog](CHANGELOG.md)
+[v0.10.1 on npm](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.1) · [Changelog](CHANGELOG.md)
 
 Automatic session naming for Pi, Pi Roam, Codex, OpenCode, DeepSeek Harness (dsh), and Claude Code, plus checkpoint-based title suggestions for Antigravity.
 
@@ -66,7 +66,7 @@ For an existing Git marketplace installation, run `codex plugin marketplace upgr
 
 Reload or restart Codex, open `/hooks`, and review and trust `UserPromptSubmit`, `PostToolUse`, `Stop`, and `Interrupt`. The plugin takes effect in new conversations. Configure it through the plugin, not through global `AGENTS.md`.
 
-If `/hooks` shows Session Namer hooks as modified after Codex updates the plugin cache, review and trust them again; Codex does not execute modified plugin hooks.
+The marketplace installs only the independently versioned `codex/` bundle. Review it once when migrating to 0.10.1. Updating npm, documentation outside that folder, or another agent leaves approvals intact when the bundle is unchanged. If Codex marks a changed bundle as `modified`, review it in `/hooks` before use. A running turn keeps its own copy of the naming code across cache updates.
 
 ### OpenCode
 

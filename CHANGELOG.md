@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1
+
+- Install a dedicated Codex marketplace bundle. After a one-time review, unrelated package releases and marketplace refreshes preserve hook approval when the bundle is unchanged. Codex still requires review when the bundle changes.
+- Keep the naming command available when Codex replaces its plugin cache during a turn. Pending Orca and Herdr writes retain the original thread, host and single-use checks.
+
 ## 0.10.0
 
 - Support Pi 1.1.0 through 1.x, DSH 0.3.x from 0.3.0-rc.2, and DSH 0.4.x from 0.4.0-rc.1.

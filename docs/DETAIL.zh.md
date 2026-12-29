@@ -41,6 +41,8 @@ codex plugin add session-namer@session-namer
 
 刷新或重启 Codex，打开 `/hooks`，审核并信任 `UserPromptSubmit`、`PostToolUse`、`Stop` 和 `Interrupt`。
 
+Codex 插件单独维护版本。首次审核后，更新 `codex/` 以外的文件会保留已有信任。安装包内容改变时需再次审核。
+
 ### OpenCode
 
 在 Session Namer 的源码目录中，把该目录加入 `~/.config/opencode/opencode.json` 的 `plugins` 数组，然后重载或重启 OpenCode：

@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[npm v0.10.0](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.0) · [变更记录](CHANGELOG.md)
+[npm v0.10.1](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.1) · [变更记录](CHANGELOG.md)
 
 面向 Pi、Pi Roam、Codex、OpenCode、DeepSeek Harness（dsh）和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 
@@ -66,7 +66,7 @@ codex plugin add session-namer@session-namer
 
 刷新或重启 Codex，在 `/hooks` 中审核并信任 `UserPromptSubmit`、`PostToolUse`、`Stop` 和 `Interrupt`。插件在新对话中生效。通过插件配置调整命名规则，无需修改全局 `AGENTS.md`。
 
-如果 Codex 更新插件缓存后 `/hooks` 将 Session Namer 的 Hook 标记为已修改，请重新审核并信任；Codex 不会执行状态为已修改的插件 Hook。
+Marketplace 只安装独立维护版本的 `codex/` 目录。迁移到 0.10.1 时需要审核一次。只要该目录内容不变，更新 npm 包、目录外的文档或其他 Agent 就可以沿用已有信任。如果 Codex 将有变动的插件标为 `modified`，请在 `/hooks` 中重新审核。正在运行的回合会保留触发命名时使用的代码，更新缓存后仍可完成命名。
 
 ### OpenCode
 
