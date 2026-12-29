@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "codex/src",
+    "rewriteRelativeImportExtensions": true,
+    "newLine": "lf",
+    "removeComments": true
+  },
+  "include": ["src/codex.ts"]
+}

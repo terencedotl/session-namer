@@ -29,6 +29,14 @@ To reproduce the Pi title conflict, load a title extension that sets the Pi name
 
 ## Local development
 
+### Codex marketplace bundle
+
+Edit the TypeScript sources in `src/`, run `npm run build:codex`, and commit the generated `codex/src/` files. Git marketplace installs do not run a build. `npm run check` compares the committed files with a clean build and, when Codex is installed, tests native hook approval across reinstalls in a temporary `CODEX_HOME`.
+
+Version `codex/.codex-plugin/plugin.json` independently. Bump it only when shipping a change to the Codex bundle. Keep the package version, other agents, release notes and repository metadata outside `codex/`. A change to any file inside that directory can require hook review. The root `.codex-plugin/` manifest remains available for direct package installs.
+
+### Local clients
+
 Run these commands from the repository root:
 
 - Pi: `pi -e ./src/index.ts`.

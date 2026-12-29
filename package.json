@@ -40,6 +40,8 @@
   },
   "files": [
     "src",
+    ".agents/plugins/marketplace.json",
+    "codex",
     "roam",
     "dsh",
     "locale",
@@ -65,10 +67,11 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "build:codex": "tsc -p tsconfig.codex.json",
     "build:dsh": "tsc -p tsconfig.dsh.json",
     "test": "node --test test/*.test.ts",
     "check": "npm run typecheck && npm test",
-    "prepack": "npm run build:dsh"
+    "prepack": "npm run build:codex && npm run build:dsh"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.1.0 <2.0.0",

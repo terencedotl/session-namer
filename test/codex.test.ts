@@ -86,6 +86,21 @@ test("Codex finishes normally when a native tool failure produces no PostToolUse
   assert.deepEqual(snapshot().renamedAt, [1]);
 });
 
+test("Codex reuses identical checkpoint files and refuses altered code", async t => {
+  const { event, snapshot } = await fixture(t, { renameAt: [1] });
+  async function script(turn: string) {
+    const output = (await event("UserPromptSubmit", turn))?.hookSpecificOutput as { additionalContext: string };
+    return JSON.parse(/script path (".+?") and argument render/.exec(output.additionalContext)![1]);
+  }
+  const path = await script("turn-1");
+  assert.equal(await script("turn-2"), path);
+  await rm(path);
+  await writeFile(path, "throw new Error('changed');");
+  await assert.rejects(script("turn-3"), /checkpoint files do not match/);
+  assert.equal(snapshot().count, 2);
+  assert.deepEqual(snapshot().renamedAt, []);
+});
+
 test("Codex project configuration, observed manual renames and disable flag are respected", async t => {
   const { event, title, cwd, data, snapshot } = await fixture(t, { renameAt: [1, 3], maxLength: 35 });
   await mkdir(join(cwd, ".codex"));

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import { writeFile } from "node:fs/promises";
+import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -76,6 +76,33 @@ test("Codex recovers only an untitled Bot branch with a legacy host misclassific
   assert.equal(await applyHostTitle({ dataDir: host.dir, token, fields: { icon: "🧪", task: "Bot", summary: "Recovered" } }), true);
   assert.equal(host.read().bot?.title, "🧪 Bot | Recovered");
   assert.deepEqual(snapshot().renamedAt, [1, 3]);
+});
+
+test("an Orca Bot checkpoint survives removal of the installed Codex version mid-turn", { skip }, async t => {
+  const host = await fakeHost(t, { chat: "Fixture Bot", agent: "codex", bot: { title: null } }, {
+    ORCA_STRUCTURED_SESSION: "1", ORCA_AGENT_SESSION_ID: HOST_IDS.chat, CODEX_THREAD_ID: "upgrade-test",
+  });
+  const root = join(host.dir, "installed");
+  await cp(new URL("../codex/", import.meta.url), root, { recursive: true });
+  await writeFile(join(host.dir, "config.json"), JSON.stringify({ renameAt: [1] }));
+  const hooks = JSON.parse(await readFile(join(root, "hooks/codex-hooks.json"), "utf8")).hooks;
+  const prompt = spawnSync(hooks.UserPromptSubmit[0].hooks[0].command, {
+    shell: true, encoding: "utf8", env: { ...process.env, PLUGIN_ROOT: root, PLUGIN_DATA: host.dir },
+    input: JSON.stringify({ hook_event_name: "UserPromptSubmit", cwd: process.cwd(), session_id: "upgrade-test", turn_id: "1" }),
+  });
+  assert.equal(prompt.status, 0, prompt.stderr);
+  const context = JSON.parse(prompt.stdout).hookSpecificOutput.additionalContext;
+  const script = JSON.parse(/script path (".+?"), and argument apply/.exec(context)![1]);
+  const token = /"token":"([a-z0-9-]+)"/.exec(context)![1];
+  await rm(root, { recursive: true });
+  const input = JSON.stringify({ dataDir: host.dir, token, fields: { icon: "🧪", task: "Upgrade", summary: "Complete" } });
+  const apply = () => spawnSync(process.execPath, [script, "apply"], { input, encoding: "utf8", timeout: 10000 });
+  const result = apply();
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { applied: true });
+  assert.equal(host.read().bot?.title, "🧪 Upgrade | Complete");
+  assert.deepEqual(JSON.parse(apply().stdout), { applied: false });
+  assert.equal(host.read().calls, 1);
 });
 
 test("Codex Orca Chat applies rendered checkpoints without its native title tool", { skip }, async t => {

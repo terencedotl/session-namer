@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, realpathSync } from "node:fs";
-import { basename, isAbsolute, join } from "node:path";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, extname, isAbsolute, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CONFIG_FILE, parseConfig, readConfig, type Config } from "./config.ts";
@@ -37,9 +37,32 @@ async function codexConfig(dataDir: string, cwd: string): Promise<Config> {
   return config;
 }
 
+function checkpointScript(dataDir: string): string {
+  // Codex can remove the installed version between prompt submission and the title command.
+  const extension = extname(fileURLToPath(import.meta.url));
+  const files = new Map([["package.json", '{"type":"module"}']]);
+  for (const module of ["codex", "config", "host", "naming"]) {
+    const name = module + extension;
+    files.set(name, readFileSync(new URL(name, import.meta.url), "utf8"));
+  }
+  const dir = join(dataDir, `runtime-${digest(JSON.stringify([...files]))}`);
+  if (!existsSync(dir)) {
+    const temp = mkdtempSync(join(dataDir, ".runtime-"));
+    try {
+      for (const [name, source] of files) writeFileSync(join(temp, name), source, { flag: "wx", mode: 0o400 });
+      renameSync(temp, dir);
+    } finally { rmSync(temp, { recursive: true, force: true }); }
+  }
+  if (!lstatSync(dir).isDirectory() || [...files].some(([name, source]) => {
+    const path = join(dir, name);
+    return !lstatSync(path).isFile() || readFileSync(path, "utf8") !== source;
+  })) throw new Error("Session Namer checkpoint files do not match the installed runtime.");
+  return join(dir, "codex" + extension);
+}
+
 function instruction(config: Config, state: State, cwd: string, dataDir: string): string {
   const input = JSON.stringify({ config, context: { project: basename(cwd) || ".", date: state.date }, fields: {} });
-  const script = JSON.stringify(fileURLToPath(import.meta.url));
+  const script = JSON.stringify(checkpointScript(dataDir));
   const host = state.pending!.host;
   return [
     `Session Namer: observed user prompt ${state.count}; rename checkpoint(s) ${state.pending!.due.join(", ")}.`,

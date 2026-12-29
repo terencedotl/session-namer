@@ -22,6 +22,10 @@ Codex counts distinct user-prompt turns observed after the plugin starts and tri
 
 Some standalone clients do not provide `set_thread_title`, including certain non-interactive `codex exec` sessions. The hooks can still count turns in those clients. Session Namer is distributed through a custom GitHub marketplace.
 
+The marketplace copies only the `codex/` folder. Codex checks the installed bundle when a hook runs. Reinstalling identical files preserves approval, even when the repository or npm version changes. Review a changed bundle in `/hooks`. A client that still has the previous hooks loaded may need a reload after a review.
+
+At a naming checkpoint the hook saves the four runtime modules and a module type declaration in a private, content-addressed directory under `PLUGIN_DATA`. Identical code shares one copy across sessions. The hook verifies each file before handing its path to the model. A marketplace update can then remove the old installation while the current turn finishes. The title command still checks the current thread, host, directory and pending attempt. After all active turns finish, you can remove the `runtime-*` directories to reclaim space. Keep `config.json` and `state.sqlite3`.
+
 The plugin stores turn counts, hashed session, host and title identifiers, and pending checkpoint metadata in its own data directory. It does not store raw user prompts, conversation contents, or title text. An external rename observed through the native naming tool stops automatic naming for that session. Set `enabled: false` to lock a name when a client does not make a manual rename detectable.
 
 ## OpenCode turn counting, privacy, and safeguards
