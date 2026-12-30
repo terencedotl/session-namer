@@ -1,6 +1,6 @@
 {
   "name": "@terencel/session-namer",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Session title automation and suggestions for Pi, Pi Roam, Codex, OpenCode, DeepSeek Harness, Claude Code and Antigravity.",
   "license": "MIT",
   "repository": {

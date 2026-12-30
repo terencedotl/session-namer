@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[npm v0.10.1](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.1) · [变更记录](CHANGELOG.md)
+[npm v0.10.2](https://www.npmjs.com/package/@terencel/session-namer/v/0.10.2) · [变更记录](CHANGELOG.md)
 
 面向 Pi、Pi Roam、Codex、OpenCode、DeepSeek Harness（dsh）和 Claude Code 的会话自动命名插件，也为 Antigravity 按轮次生成标题建议。
 

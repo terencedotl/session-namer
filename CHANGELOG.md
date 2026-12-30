@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2
+
+- Publish the verified GitHub Release archive to npm through GitHub Actions with OpenID Connect. The Codex marketplace bundle stays at 0.10.1 with unchanged hooks.
+
 ## 0.10.1
 
 - Install a dedicated Codex marketplace bundle. After a one-time review, unrelated package releases and marketplace refreshes preserve hook approval when the bundle is unchanged. Codex still requires review when the bundle changes.
